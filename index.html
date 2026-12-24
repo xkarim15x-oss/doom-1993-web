@@ -1,0 +1,4162 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#080707" />
+    <title>DOOM (1993) — Port Táctil</title>
+    <meta
+      name="description"
+      content="Port táctil autocontenido de DOOM (1993) con js-dos v7 y controles multitouch para tablet Android en orientación horizontal."
+    />
+    <meta property="og:title" content="DOOM (1993) — Port Táctil" />
+    <meta
+      property="og:description"
+      content="Port táctil autocontenido de DOOM (1993) con js-dos v7 y controles multitouch para tablet Android en orientación horizontal."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Tipografía industrial con fallbacks locales para uso offline -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Oswald:wght@500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Librería oficial js-dos v7 desde su CDN -->
+    <link
+      rel="stylesheet"
+      href="https://js-dos.com/v7/build/releases/latest/js-dos/js-dos.css"
+    />
+
+    <style>
+      :root {
+        --bg-void: #080707;
+        --bg-steel: #141111;
+        --bg-plate: #1c1716;
+        --border-subtle: rgba(255, 240, 232, 0.12);
+        --border-hot: rgba(220, 62, 34, 0.48);
+        --accent: #c92a2a;
+        --accent-bright: #e03a24;
+        --accent-ember: #f59e0b;
+        --text-main: #f4ece8;
+        --text-muted: #a69992;
+        --text-dim: #746862;
+        --font-display: 'Oswald', 'Arial Narrow', Impact, sans-serif;
+        --font-body: 'Barlow', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+        --safe-top: env(safe-area-inset-top, 0px);
+        --safe-right: env(safe-area-inset-right, 0px);
+        --safe-bottom: env(safe-area-inset-bottom, 0px);
+        --safe-left: env(safe-area-inset-left, 0px);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      html,
+      body {
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+        margin: 0;
+        padding: 0;
+        overflow: hidden;
+        background-color: var(--bg-void);
+        color: var(--text-main);
+        font-family: var(--font-body);
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        overscroll-behavior: none;
+        touch-action: none;
+      }
+
+      /* ---------------------------------------------------------------
+         Contenedor js-dos a pantalla completa sin interfaz por defecto
+         --------------------------------------------------------------- */
+      #jsdos {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+        background: #000;
+        z-index: 1;
+        touch-action: none;
+      }
+
+      #jsdos .emulator-root,
+      #jsdos .emulator-canvas-container {
+        width: 100% !important;
+        height: 100% !important;
+        max-width: 100% !important;
+        max-height: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #000 !important;
+        overflow: hidden !important;
+      }
+
+      /* Mantener <video> oculto (js-dos lo oculta por defecto; forzarlo visible tapaba el canvas en negro) */
+      #jsdos .emulator-video {
+        display: none !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+      }
+
+      #jsdos canvas {
+        position: absolute !important;
+        inset: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        max-width: 100vw !important;
+        max-height: 100vh !important;
+        max-height: 100dvh !important;
+        margin: auto !important;
+        display: block !important;
+        object-fit: contain !important;
+        image-rendering: pixelated;
+        image-rendering: crisp-edges;
+        outline: none !important;
+        z-index: 1;
+        touch-action: none;
+      }
+
+      /* Ocultar la interfaz predeterminada de js-dos v7 sin ocultar el contenedor del canvas */
+      #jsdos .emulator-options,
+      #jsdos .emulator-button,
+      #jsdos .emulator-sidebar,
+      #jsdos .emulator-sidebar-content,
+      #jsdos .emulator-mouse-overlay,
+      #jsdos .emulator-keyboard,
+      #jsdos .emulator-click-to-start,
+      #jsdos .emulator-click-to-start-overlay,
+      #jsdos .emulator-click-to-start-text,
+      #jsdos .emulator-mobile-controls,
+      #jsdos .emulator-controls,
+      #jsdos .emulator-action-bar,
+      #jsdos .emulator-fast-forward,
+      #jsdos .emulator-warning,
+      #jsdos .emulator-loading,
+      #jsdos .emulator-loading-bar,
+      #jsdos .emulator-loading-pre,
+      #jsdos .dosbox-overlay {
+        display: none !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
+        opacity: 0 !important;
+      }
+
+      /* ---------------------------------------------------------------
+         Pantalla de inicio oscura estilo DOOM (1993)
+         --------------------------------------------------------------- */
+      #start-screen {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+        z-index: 30;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        padding:
+          max(18px, var(--safe-top))
+          max(24px, var(--safe-right))
+          max(16px, var(--safe-bottom))
+          max(24px, var(--safe-left));
+        background:
+          radial-gradient(ellipse 75% 58% at 50% 42%, rgba(168, 32, 18, 0.24) 0%, rgba(45, 11, 8, 0.16) 44%, rgba(8, 7, 7, 0.96) 82%),
+          radial-gradient(ellipse 100% 40% at 50% 108%, rgba(201, 42, 42, 0.22) 0%, rgba(8, 7, 7, 0) 68%),
+          linear-gradient(180deg, #0b0909 0%, #080707 52%, #110908 100%);
+        overflow: hidden;
+        transition: opacity 220ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      #start-screen.is-hidden {
+        opacity: 0;
+        pointer-events: none;
+        visibility: hidden;
+      }
+
+      /* Rejilla metálica sutil estilo hangar UAC de 1993 */
+      .start-backdrop-grid {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background-image:
+          linear-gradient(rgba(255, 220, 200, 0.028) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(255, 220, 200, 0.028) 1px, transparent 1px);
+        background-size: 48px 48px;
+        mask-image: radial-gradient(ellipse 80% 72% at 50% 48%, rgba(0, 0, 0, 0.85) 0%, transparent 90%);
+        -webkit-mask-image: radial-gradient(ellipse 80% 72% at 50% 48%, rgba(0, 0, 0, 0.85) 0%, transparent 90%);
+      }
+
+      /* Viñeta sutil de líneas horizontales CRT */
+      .start-backdrop-scan {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: repeating-linear-gradient(
+          0deg,
+          rgba(0, 0, 0, 0) 0px,
+          rgba(0, 0, 0, 0) 2px,
+          rgba(0, 0, 0, 0.18) 3px
+        );
+        opacity: 0.55;
+      }
+
+      /* Marcos de esquina industriales discretos */
+      .corner-bracket {
+        position: absolute;
+        width: 22px;
+        height: 22px;
+        pointer-events: none;
+        border-color: rgba(201, 42, 42, 0.42);
+        border-style: solid;
+      }
+      .corner-tl {
+        top: max(14px, var(--safe-top));
+        left: max(14px, var(--safe-left));
+        border-width: 2px 0 0 2px;
+      }
+      .corner-tr {
+        top: max(14px, var(--safe-top));
+        right: max(14px, var(--safe-right));
+        border-width: 2px 2px 0 0;
+      }
+      .corner-bl {
+        bottom: max(14px, var(--safe-bottom));
+        left: max(14px, var(--safe-left));
+        border-width: 0 0 2px 2px;
+      }
+      .corner-br {
+        bottom: max(14px, var(--safe-bottom));
+        right: max(14px, var(--safe-right));
+        border-width: 0 2px 2px 0;
+      }
+
+      .start-top-row {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 44px;
+      }
+
+      .start-meta {
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text-muted);
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+      }
+
+      .start-center {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        max-width: 680px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: clamp(14px, 2.8vh, 24px);
+      }
+
+      .doom-emblem-wrap {
+        width: clamp(270px, 50vw, 490px);
+        max-width: 100%;
+        filter: drop-shadow(0 14px 36px rgba(185, 28, 28, 0.32))
+          drop-shadow(0 4px 10px rgba(0, 0, 0, 0.92));
+      }
+
+      .doom-emblem-wrap svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .start-subtitle {
+        margin: 0;
+        font-size: clamp(13px, 1.8vw, 15px);
+        font-weight: 500;
+        color: var(--text-muted);
+        letter-spacing: 0.03em;
+        text-wrap: balance;
+      }
+
+      .start-subtitle .sep {
+        color: rgba(201, 42, 42, 0.7);
+        margin: 0 8px;
+      }
+
+      .start-actions {
+        width: 100%;
+        max-width: 480px;
+        display: flex;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        margin-top: 2px;
+      }
+
+      .btn-primary {
+        appearance: none;
+        border: 1px solid rgba(255, 138, 76, 0.42);
+        background: linear-gradient(180deg, #cf3121 0%, #9b1c1c 100%);
+        color: #fff8f4;
+        font-family: var(--font-display);
+        font-size: 17px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        padding: 14px 28px;
+        min-height: 52px;
+        border-radius: 4px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        white-space: nowrap;
+        flex: 1 1 220px;
+        box-shadow:
+          0 6px 24px rgba(185, 28, 28, 0.34),
+          inset 0 1px 0 rgba(255, 210, 170, 0.35);
+        transition:
+          transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+          background 140ms ease,
+          box-shadow 140ms ease;
+      }
+
+      .btn-primary:hover {
+        background: linear-gradient(180deg, #e03a24 0%, #b02222 100%);
+        box-shadow:
+          0 8px 28px rgba(210, 40, 26, 0.44),
+          inset 0 1px 0 rgba(255, 224, 190, 0.45);
+      }
+
+      .btn-primary:active {
+        transform: scale(0.97) translateY(1px);
+      }
+
+      .btn-primary:focus-visible,
+      .btn-secondary:focus-visible,
+      .btn-icon-quiet:focus-visible {
+        outline: 2px solid #f59e0b;
+        outline-offset: 2px;
+      }
+
+      .btn-secondary {
+        appearance: none;
+        border: 1px solid var(--border-subtle);
+        background: rgba(28, 23, 22, 0.86);
+        color: var(--text-main);
+        font-family: var(--font-body);
+        font-size: 15px;
+        font-weight: 600;
+        padding: 13px 22px;
+        min-height: 52px;
+        border-radius: 4px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        white-space: nowrap;
+        flex: 0 1 auto;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+        transition:
+          transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
+          border-color 140ms ease,
+          background 140ms ease;
+      }
+
+      .btn-secondary:hover {
+        border-color: var(--border-hot);
+        background: rgba(38, 29, 27, 0.94);
+      }
+
+      .btn-secondary:active {
+        transform: scale(0.97) translateY(1px);
+      }
+
+      .btn-icon-quiet {
+        appearance: none;
+        border: 1px solid var(--border-subtle);
+        background: rgba(20, 17, 17, 0.72);
+        color: var(--text-muted);
+        font-family: var(--font-body);
+        font-size: 13px;
+        font-weight: 500;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 0 14px;
+        border-radius: 4px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        white-space: nowrap;
+        transition:
+          color 140ms ease,
+          border-color 140ms ease,
+          background 140ms ease;
+      }
+
+      .btn-icon-quiet:hover {
+        color: var(--text-main);
+        border-color: var(--border-hot);
+        background: rgba(36, 26, 25, 0.88);
+      }
+
+      .file-hint {
+        margin: -6px 0 0;
+        font-size: 12px;
+        color: var(--text-dim);
+        letter-spacing: 0.01em;
+      }
+
+      .start-notice {
+        max-width: 520px;
+        padding: 10px 14px;
+        border: 1px solid rgba(224, 58, 36, 0.45);
+        background: rgba(42, 14, 12, 0.88);
+        color: #ffd8cc;
+        font-size: 13px;
+        line-height: 1.45;
+        border-radius: 4px;
+        text-align: left;
+      }
+
+      .start-notice[hidden] {
+        display: none;
+      }
+
+      .start-footer {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 6px 14px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(255, 240, 232, 0.08);
+        font-size: 12px;
+        color: var(--text-dim);
+      }
+
+      .start-footer span {
+        white-space: nowrap;
+      }
+
+      .start-footer strong {
+        color: var(--text-muted);
+        font-weight: 600;
+      }
+
+      /* ---------------------------------------------------------------
+         Pantalla de carga durante inicialización de js-dos
+         --------------------------------------------------------------- */
+      #loading-screen {
+        position: fixed;
+        inset: 0;
+        z-index: 40;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        background: rgba(8, 7, 7, 0.96);
+        padding: 24px;
+        text-align: center;
+      }
+
+      #loading-screen.is-visible {
+        display: flex;
+      }
+
+      .loading-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 26px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--text-main);
+      }
+
+      .loading-sub {
+        margin: -10px 0 0;
+        font-size: 14px;
+        color: var(--text-muted);
+        max-width: 400px;
+      }
+
+      .loading-bar-track {
+        width: min(320px, 76vw);
+        height: 4px;
+        background: rgba(255, 240, 232, 0.12);
+        overflow: hidden;
+        border-radius: 2px;
+      }
+
+      .loading-bar-fill {
+        width: 42%;
+        height: 100%;
+        background: linear-gradient(90deg, #9b1c1c, #e03a24, #f59e0b);
+        transform: translateX(-100%);
+        animation: doom-sweep 1.25s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+      }
+
+      @keyframes doom-sweep {
+        0% {
+          transform: translateX(-100%);
+        }
+        100% {
+          transform: translateX(260%);
+        }
+      }
+
+      /* ---------------------------------------------------------------
+         Aviso discreto en orientación vertical (portrait)
+         --------------------------------------------------------------- */
+      #rotate-hint {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 28px;
+        text-align: center;
+        background: rgba(8, 7, 7, 0.96);
+      }
+
+      #rotate-hint.is-dismissed {
+        display: none !important;
+      }
+
+      @media (orientation: portrait) and (max-width: 900px) {
+        #rotate-hint {
+          display: flex;
+        }
+      }
+
+      .rotate-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--text-main);
+      }
+
+      .rotate-desc {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.5;
+        color: var(--text-muted);
+        max-width: 280px;
+      }
+
+      /* ---------------------------------------------------------------
+         Capa superpuesta de controles táctiles multitouch
+         --------------------------------------------------------------- */
+      #controls-overlay {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+        z-index: 20;
+        pointer-events: none;
+        display: none;
+        touch-action: none;
+      }
+
+      #controls-overlay.is-active {
+        display: block;
+      }
+
+      /* Zona derecha/central de giro libre de cámara (Touch Look) */
+      #touch-look-zone {
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 30%;
+        z-index: 1;
+        pointer-events: auto;
+        touch-action: none;
+      }
+
+      /* Barra superior discreta: Inicio + Armas 1–7 + Sensibilidad + Pantalla completa */
+      .hud-topbar {
+        position: absolute;
+        top: max(6px, var(--safe-top));
+        left: max(10px, var(--safe-left));
+        right: max(10px, var(--safe-right));
+        z-index: 4;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        pointer-events: none;
+        contain: layout style;
+      }
+
+      .topbar-group {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        pointer-events: auto;
+      }
+
+      .topbar-center {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        pointer-events: none;
+        flex-wrap: nowrap;
+      }
+
+      .weapon-bar {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        padding: 3px;
+        background: rgba(12, 10, 10, 0.62);
+        border: 1px solid rgba(255, 240, 232, 0.14);
+        border-radius: 6px;
+        pointer-events: auto;
+        contain: layout style;
+      }
+
+      .sens-control {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        height: clamp(36px, 5.4vh, 42px);
+        padding: 0 9px;
+        background: rgba(12, 10, 10, 0.62);
+        border: 1px solid rgba(255, 240, 232, 0.14);
+        border-radius: 6px;
+        pointer-events: auto;
+        touch-action: none;
+        contain: layout style;
+      }
+
+      .sens-label {
+        font-family: var(--font-body);
+        font-size: 11px;
+        font-weight: 600;
+        color: rgba(244, 236, 232, 0.78);
+        white-space: nowrap;
+      }
+
+      #look-sensitivity {
+        -webkit-appearance: none;
+        appearance: none;
+        width: clamp(64px, 9vw, 96px);
+        height: 28px;
+        background: transparent;
+        cursor: pointer;
+        touch-action: none;
+        margin: 0;
+      }
+
+      #look-sensitivity::-webkit-slider-runnable-track {
+        height: 4px;
+        border-radius: 2px;
+        background: rgba(255, 240, 232, 0.24);
+      }
+
+      #look-sensitivity::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 16px;
+        height: 16px;
+        margin-top: -6px;
+        border-radius: 50%;
+        background: #e03a24;
+        border: 2px solid #fff2ea;
+      }
+
+      #look-sensitivity::-moz-range-track {
+        height: 4px;
+        border-radius: 2px;
+        background: rgba(255, 240, 232, 0.24);
+      }
+
+      #look-sensitivity::-moz-range-thumb {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #e03a24;
+        border: 2px solid #fff2ea;
+      }
+
+      .sens-value {
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        color: rgba(255, 238, 224, 0.92);
+        min-width: 28px;
+        text-align: right;
+      }
+
+      .touch-btn {
+        appearance: none;
+        border: 1px solid rgba(255, 240, 232, 0.22);
+        background: rgba(16, 13, 13, 0.56);
+        color: rgba(248, 240, 236, 0.92);
+        font-family: var(--font-display);
+        font-weight: 600;
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        touch-action: none;
+        transform: translateZ(0);
+        transition: transform 60ms ease-out;
+      }
+
+      .touch-btn.is-pressed {
+        transform: scale(0.92) translateZ(0);
+        background: rgba(201, 42, 42, 0.78) !important;
+        border-color: rgba(255, 168, 110, 0.88) !important;
+        color: #ffffff !important;
+      }
+
+      .weapon-btn {
+        width: clamp(32px, 4.4vw, 42px);
+        height: clamp(34px, 5.2vh, 40px);
+        border-radius: 4px;
+        font-family: var(--font-mono);
+        font-size: clamp(12px, 1.85vh, 14px);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        background: rgba(24, 20, 19, 0.54);
+        border-color: rgba(255, 240, 232, 0.14);
+      }
+
+      .weapon-btn.is-selected {
+        background: rgba(201, 42, 42, 0.68);
+        border-color: rgba(245, 158, 11, 0.76);
+        color: #fff6e8;
+      }
+
+      .topbar-btn {
+        min-width: 44px;
+        height: clamp(36px, 5.4vh, 42px);
+        padding: 0 11px;
+        border-radius: 5px;
+        flex-direction: row;
+        gap: 6px;
+        font-family: var(--font-body);
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+        background: rgba(12, 10, 10, 0.62);
+      }
+
+      /* ---------------------------------------------------------------
+         Lado Izquierdo: Joystick Virtual Analógico
+         --------------------------------------------------------------- */
+      .left-cluster {
+        position: absolute;
+        left: max(18px, calc(var(--safe-left) + 14px));
+        bottom: max(18px, calc(var(--safe-bottom) + 12px));
+        z-index: 3;
+        pointer-events: auto;
+        touch-action: none;
+        contain: layout style;
+      }
+
+      #joystick-zone {
+        position: relative;
+        width: clamp(138px, 23vh, 188px);
+        height: clamp(138px, 23vh, 188px);
+        border-radius: 50%;
+        background: radial-gradient(
+          circle at 50% 50%,
+          rgba(28, 22, 21, 0.24) 0%,
+          rgba(18, 14, 14, 0.46) 72%,
+          rgba(10, 8, 8, 0.58) 100%
+        );
+        border: 2px solid rgba(255, 240, 232, 0.24);
+        box-shadow:
+          inset 0 0 22px rgba(0, 0, 0, 0.55),
+          0 4px 18px rgba(0, 0, 0, 0.35);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        touch-action: none;
+      }
+
+      .joy-ring-inner {
+        position: absolute;
+        width: 56%;
+        height: 56%;
+        border-radius: 50%;
+        border: 1px dashed rgba(255, 240, 232, 0.14);
+        pointer-events: none;
+      }
+
+      .joy-chevron {
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        pointer-events: none;
+        color: rgba(255, 240, 232, 0.34);
+        transition: color 70ms ease-out, transform 70ms ease-out;
+      }
+      .joy-chevron svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .joy-chevron.is-active {
+        color: #ff6b35;
+        filter: drop-shadow(0 0 6px rgba(235, 64, 30, 0.85));
+      }
+      .joy-up {
+        top: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      .joy-down {
+        bottom: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      .joy-left {
+        left: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+      .joy-right {
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+      }
+
+      #joystick-knob {
+        position: relative;
+        width: 40%;
+        height: 40%;
+        border-radius: 50%;
+        background: radial-gradient(
+          circle at 35% 30%,
+          rgba(230, 215, 208, 0.48) 0%,
+          rgba(120, 96, 90, 0.42) 55%,
+          rgba(32, 24, 23, 0.68) 100%
+        );
+        border: 2px solid rgba(255, 240, 232, 0.42);
+        box-shadow:
+          0 6px 14px rgba(0, 0, 0, 0.48),
+          inset 0 2px 4px rgba(255, 255, 255, 0.22);
+        pointer-events: none;
+        transform: translate3d(0, 0, 0);
+        will-change: transform;
+      }
+
+      #joystick-knob.is-active {
+        border-color: rgba(255, 146, 92, 0.85);
+        background: radial-gradient(
+          circle at 35% 30%,
+          rgba(255, 165, 120, 0.68) 0%,
+          rgba(201, 42, 42, 0.62) 58%,
+          rgba(78, 16, 16, 0.82) 100%
+        );
+      }
+
+      /* ---------------------------------------------------------------
+         Lado Derecho: Botones grandes y ergonómicos
+         --------------------------------------------------------------- */
+      .right-cluster {
+        position: absolute;
+        right: max(18px, calc(var(--safe-right) + 14px));
+        bottom: max(18px, calc(var(--safe-bottom) + 12px));
+        z-index: 3;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: clamp(8px, 1.5vh, 14px);
+        pointer-events: none;
+        contain: layout style;
+      }
+
+      .right-utility-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        pointer-events: auto;
+      }
+
+      .btn-utility {
+        min-width: clamp(54px, 7.6vw, 68px);
+        height: clamp(38px, 6.2vh, 46px);
+        padding: 0 10px;
+        border-radius: 6px;
+        font-family: var(--font-display);
+        font-size: clamp(11px, 1.6vh, 13px);
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        background: rgba(16, 13, 13, 0.44);
+        border-color: rgba(255, 240, 232, 0.22);
+      }
+
+      .right-action-grid {
+        display: grid;
+        grid-template-columns: auto auto;
+        grid-template-rows: auto auto;
+        align-items: end;
+        justify-items: center;
+        gap: clamp(10px, 1.8vh, 14px);
+        pointer-events: auto;
+      }
+
+      .btn-round {
+        border-radius: 50%;
+        gap: 2px;
+      }
+
+      .btn-round span {
+        font-size: clamp(10px, 1.55vh, 12px);
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        line-height: 1;
+      }
+
+      .btn-run {
+        grid-column: 2;
+        grid-row: 1;
+        width: clamp(60px, 11vh, 78px);
+        height: clamp(60px, 11vh, 78px);
+        background: rgba(28, 22, 18, 0.46);
+        border: 2px solid rgba(245, 158, 11, 0.44);
+      }
+
+      .btn-use {
+        grid-column: 1;
+        grid-row: 2;
+        width: clamp(64px, 12vh, 84px);
+        height: clamp(64px, 12vh, 84px);
+        background: rgba(22, 24, 28, 0.46);
+        border: 2px solid rgba(226, 232, 240, 0.34);
+      }
+
+      .btn-fire {
+        grid-column: 2;
+        grid-row: 2;
+        width: clamp(82px, 15.5vh, 108px);
+        height: clamp(82px, 15.5vh, 108px);
+        background: radial-gradient(
+          circle at 50% 38%,
+          rgba(220, 56, 36, 0.56) 0%,
+          rgba(148, 24, 20, 0.62) 100%
+        );
+        border: 2px solid rgba(255, 140, 96, 0.62);
+        box-shadow: 0 6px 22px rgba(185, 28, 28, 0.28);
+      }
+
+      @media (max-width: 780px) {
+        .topbar-btn .btn-label,
+        .sens-label {
+          display: none;
+        }
+        .weapon-btn {
+          width: 30px;
+          height: 34px;
+        }
+        #look-sensitivity {
+          width: 58px;
+        }
+      }
+
+      /* Ocultar controles táctiles mientras el mando Bluetooth/USB está en uso */
+      #controls-overlay .hud-topbar,
+      #controls-overlay .left-cluster,
+      #controls-overlay .right-cluster {
+        transition: opacity 180ms ease-out;
+      }
+
+      #controls-overlay.gamepad-active .hud-topbar,
+      #controls-overlay.gamepad-active .left-cluster,
+      #controls-overlay.gamepad-active .right-cluster {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      #controls-overlay.gamepad-active {
+        pointer-events: auto;
+      }
+
+      /* Ocultar capa táctil en PC o manualmente sin bloquear teclado ni ratón */
+      #controls-overlay.touch-hidden {
+        pointer-events: none;
+      }
+
+      #controls-overlay.touch-hidden #touch-look-zone,
+      #controls-overlay.touch-hidden .left-cluster,
+      #controls-overlay.touch-hidden .right-cluster,
+      #controls-overlay.touch-hidden .weapon-bar,
+      #controls-overlay.touch-hidden .sens-control {
+        display: none !important;
+        pointer-events: none !important;
+      }
+
+      /* Botón compacto para mostrar u ocultar controles táctiles manualmente */
+      .touch-toggle-btn {
+        min-width: 40px;
+        height: clamp(36px, 5.4vh, 42px);
+        padding: 0 9px;
+        border-radius: 5px;
+        flex-direction: row;
+        gap: 5px;
+        font-family: var(--font-body);
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+        background: rgba(12, 10, 10, 0.62);
+        border-color: rgba(255, 240, 232, 0.22);
+      }
+
+      .touch-toggle-btn.is-on {
+        border-color: rgba(245, 158, 11, 0.62);
+        background: rgba(201, 42, 42, 0.36);
+        color: #fff6e8;
+      }
+
+      .touch-toggle-btn svg {
+        display: block;
+      }
+
+      /* Botón de ayuda / controles de PC (?) */
+      .pc-help-btn {
+        min-width: 40px;
+        height: clamp(36px, 5.4vh, 42px);
+        padding: 0 9px;
+        border-radius: 5px;
+        flex-direction: row;
+        gap: 4px;
+        font-family: var(--font-body);
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+        background: rgba(12, 10, 10, 0.62);
+        border-color: rgba(255, 240, 232, 0.22);
+      }
+
+      .pc-help-btn.is-active {
+        border-color: rgba(245, 158, 11, 0.68);
+        background: rgba(201, 42, 42, 0.42);
+        color: #fff6e8;
+      }
+
+      /* Ventana rápida de controles de PC (WASD + Ratón + Auto-Run) */
+      #pc-help-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 55;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: rgba(8, 7, 7, 0.72);
+        pointer-events: auto;
+      }
+
+      #pc-help-modal.is-open {
+        display: flex;
+      }
+
+      .pc-help-card {
+        width: min(440px, 94vw);
+        max-height: 90vh;
+        overflow-y: auto;
+        background: #141111;
+        border: 1px solid rgba(220, 62, 34, 0.42);
+        border-radius: 6px;
+        padding: 18px 20px 16px;
+        color: var(--text-main);
+        box-shadow: 0 18px 46px rgba(0, 0, 0, 0.72);
+      }
+
+      .pc-help-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgba(255, 240, 232, 0.1);
+      }
+
+      .pc-help-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--text-main);
+      }
+
+      .pc-help-close {
+        appearance: none;
+        width: 36px;
+        height: 36px;
+        border: 1px solid var(--border-subtle);
+        border-radius: 4px;
+        background: rgba(28, 23, 22, 0.85);
+        color: var(--text-muted);
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .pc-help-close:hover {
+        color: var(--text-main);
+        border-color: var(--border-hot);
+      }
+
+      .pc-help-grid {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 9px 14px;
+        margin: 14px 0 16px;
+        align-items: center;
+        font-size: 13px;
+      }
+
+      .pc-help-keys {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        align-items: center;
+      }
+
+      .pc-help-keys kbd {
+        display: inline-block;
+        padding: 3px 7px;
+        border-radius: 3px;
+        border: 1px solid rgba(255, 240, 232, 0.22);
+        background: #211b1a;
+        color: #ffe8d2;
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.2;
+      }
+
+      .pc-help-desc {
+        color: var(--text-muted);
+      }
+
+      .pc-autorun-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding-top: 12px;
+        border-top: 1px solid rgba(255, 240, 232, 0.1);
+      }
+
+      .pc-autorun-info {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      .pc-autorun-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-main);
+      }
+
+      .pc-autorun-sub {
+        font-size: 11px;
+        color: var(--text-dim);
+      }
+
+      .pc-autorun-toggle {
+        appearance: none;
+        min-width: 108px;
+        min-height: 36px;
+        padding: 0 12px;
+        border-radius: 4px;
+        border: 1px solid var(--border-subtle);
+        background: #221c1b;
+        color: var(--text-muted);
+        font-family: var(--font-body);
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+      }
+
+      .pc-autorun-toggle.is-on {
+        background: rgba(201, 42, 42, 0.72);
+        border-color: rgba(245, 158, 11, 0.78);
+        color: #fff8f0;
+      }
+
+      .pc-help-note {
+        margin: 12px 0 0;
+        font-size: 11px;
+        line-height: 1.45;
+        color: var(--text-dim);
+      }
+
+      /* Botones compactos de Guardado y Carga Rápida */
+      .save-btn {
+        min-width: 40px;
+        height: clamp(36px, 5.4vh, 42px);
+        padding: 0 9px;
+        border-radius: 5px;
+        flex-direction: row;
+        gap: 5px;
+        font-family: var(--font-body);
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
+        background: rgba(12, 10, 10, 0.62);
+      }
+
+      .save-btn.is-save {
+        border-color: rgba(245, 158, 11, 0.38);
+      }
+
+      .save-btn.is-load {
+        border-color: rgba(226, 232, 240, 0.28);
+      }
+
+      @media (max-width: 960px) {
+        .save-btn .btn-label {
+          display: none;
+        }
+        .save-btn {
+          padding: 0 8px;
+        }
+      }
+
+      /* Icono discreto de mando conectado (visible tanto en inicio como en juego) */
+      #gamepad-badge {
+        position: fixed;
+        bottom: max(12px, var(--safe-bottom));
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 45;
+        display: none;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 10px;
+        border-radius: 4px;
+        background: rgba(12, 10, 10, 0.72);
+        border: 1px solid rgba(245, 158, 11, 0.44);
+        color: rgba(255, 236, 214, 0.92);
+        font-family: var(--font-body);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+
+      #gamepad-badge.is-visible {
+        display: inline-flex;
+      }
+
+      /* Aviso visual breve (Partida guardada / cargada / mando) */
+      #hud-toast {
+        position: fixed;
+        top: max(56px, calc(var(--safe-top) + 50px));
+        left: 50%;
+        transform: translate3d(-50%, -8px, 0);
+        z-index: 50;
+        padding: 7px 14px;
+        border-radius: 4px;
+        background: rgba(14, 11, 11, 0.88);
+        border: 1px solid rgba(245, 158, 11, 0.62);
+        color: #fff5e6;
+        font-family: var(--font-body);
+        font-size: 13px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+        pointer-events: none;
+        opacity: 0;
+        transition:
+          opacity 160ms ease-out,
+          transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      #hud-toast.is-visible {
+        opacity: 1;
+        transform: translate3d(-50%, 0, 0);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .loading-bar-fill {
+          animation: none;
+          width: 60%;
+          transform: translateX(0);
+        }
+        .touch-btn,
+        .btn-primary,
+        .btn-secondary,
+        #start-screen {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <!-- Contenedor a pantalla completa para js-dos v7 -->
+    <div id="jsdos" aria-label="Emulador DOOM"></div>
+
+    <!-- Capa superpuesta con controles táctiles multitouch -->
+    <div id="controls-overlay" aria-label="Controles táctiles">
+      <!-- Zona de giro libre de cámara (Touch Look) en el área central/derecha -->
+      <div id="touch-look-zone" aria-label="Zona de giro libre de cámara"></div>
+
+      <!-- Barra superior discreta: Inicio + Armas 1-7 + Sensibilidad + Pantalla Completa -->
+      <div class="hud-topbar">
+        <div class="topbar-group">
+          <button
+            type="button"
+            class="touch-btn topbar-btn"
+            id="btn-exit"
+            aria-label="Volver a la pantalla de inicio"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+            <span class="btn-label">Inicio</span>
+          </button>
+        </div>
+
+        <div class="topbar-center">
+          <div class="weapon-bar" role="group" aria-label="Cambiar de arma">
+            <button type="button" class="touch-btn weapon-btn" data-code="Digit1" data-weapon="1" aria-label="Arma 1">1</button>
+            <button type="button" class="touch-btn weapon-btn is-selected" data-code="Digit2" data-weapon="2" aria-label="Arma 2">2</button>
+            <button type="button" class="touch-btn weapon-btn" data-code="Digit3" data-weapon="3" aria-label="Arma 3">3</button>
+            <button type="button" class="touch-btn weapon-btn" data-code="Digit4" data-weapon="4" aria-label="Arma 4">4</button>
+            <button type="button" class="touch-btn weapon-btn" data-code="Digit5" data-weapon="5" aria-label="Arma 5">5</button>
+            <button type="button" class="touch-btn weapon-btn" data-code="Digit6" data-weapon="6" aria-label="Arma 6">6</button>
+            <button type="button" class="touch-btn weapon-btn" data-code="Digit7" data-weapon="7" aria-label="Arma 7">7</button>
+          </div>
+
+          <div class="sens-control" aria-label="Sensibilidad de giro de cámara">
+            <span class="sens-label">Giro</span>
+            <input
+              type="range"
+              id="look-sensitivity"
+              min="0.4"
+              max="3.0"
+              step="0.1"
+              value="1.2"
+              aria-label="Sensibilidad de cámara"
+            />
+            <span class="sens-value" id="sens-value">1.2×</span>
+          </div>
+        </div>
+
+        <div class="topbar-group">
+          <button
+            type="button"
+            class="touch-btn save-btn is-save"
+            id="btn-quicksave"
+            aria-label="Guardado rápido (F6)"
+            title="Guardado rápido (F6)"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+              <polyline points="17 21 17 13 7 13 7 21" />
+              <polyline points="7 3 7 8 15 8" />
+            </svg>
+            <span class="btn-label">Guardar</span>
+          </button>
+
+          <button
+            type="button"
+            class="touch-btn save-btn is-load"
+            id="btn-quickload"
+            aria-label="Carga rápida (F9)"
+            title="Carga rápida (F9)"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+              <polyline points="3 3 3 8 8 8" />
+            </svg>
+            <span class="btn-label">Cargar</span>
+          </button>
+
+          <button
+            type="button"
+            class="touch-btn touch-toggle-btn"
+            id="btn-toggle-touch"
+            aria-label="Mostrar controles táctiles"
+            aria-pressed="false"
+            title="Mostrar u ocultar controles táctiles"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 11V6a2 2 0 0 0-4 0v5" />
+              <path d="M14 10V4a2 2 0 0 0-4 0v7" />
+              <path d="M10 10.5V6a2 2 0 0 0-4 0v8" />
+              <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-5.9-2.3L3.3 16.9a2 2 0 0 1 2.8-2.8L8 16" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            class="touch-btn pc-help-btn"
+            id="btn-pc-help"
+            aria-label="Controles de PC y Siempre correr"
+            aria-expanded="false"
+            title="Controles de PC (?)"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="2" y="5" width="20" height="14" rx="2" />
+              <line x1="6" y1="9" x2="6.01" y2="9" />
+              <line x1="10" y1="9" x2="10.01" y2="9" />
+              <line x1="14" y1="9" x2="14.01" y2="9" />
+              <line x1="18" y1="9" x2="18.01" y2="9" />
+              <line x1="7" y1="13" x2="17" y2="13" />
+            </svg>
+            <span>?</span>
+          </button>
+
+          <button
+            type="button"
+            class="touch-btn topbar-btn"
+            id="btn-fullscreen"
+            aria-label="Alternar pantalla completa"
+          >
+            <svg id="fs-icon-expand" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+              <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+              <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+              <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+            </svg>
+            <svg id="fs-icon-collapse" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:none">
+              <path d="M8 3v3a2 2 0 0 1-2 2H3" />
+              <path d="M21 8h-3a2 2 0 0 1-2-2V3" />
+              <path d="M3 16h3a2 2 0 0 1 2 2v3" />
+              <path d="M16 21v-3a2 2 0 0 1 2-2h3" />
+            </svg>
+            <span class="btn-label" id="fs-label">Pantalla completa</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Lado izquierdo: joystick virtual de desplazamiento y strafe (sin giro) -->
+      <div class="left-cluster">
+        <div id="joystick-zone" aria-label="Joystick de desplazamiento y strafe">
+          <div class="joy-ring-inner" aria-hidden="true"></div>
+          <div class="joy-chevron joy-up" id="joy-ind-up" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 5l7 11H5z"/></svg>
+          </div>
+          <div class="joy-chevron joy-down" id="joy-ind-down" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 19L5 8h14z"/></svg>
+          </div>
+          <div class="joy-chevron joy-left" id="joy-ind-left" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 7l-5 5 5 5"/><path d="M17 7l-5 5 5 5"/></svg>
+          </div>
+          <div class="joy-chevron joy-right" id="joy-ind-right" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 7l5 5-5 5"/><path d="M7 7l5 5-5 5"/></svg>
+          </div>
+          <div id="joystick-knob" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <!-- Lado derecho: botones grandes y ergonómicos -->
+      <div class="right-cluster">
+        <div class="right-utility-row">
+          <button
+            type="button"
+            class="touch-btn btn-utility"
+            data-key="Tab"
+            data-code="Tab"
+            data-keycode="9"
+            data-tap="true"
+            aria-label="Mapa"
+          >
+            Mapa
+          </button>
+          <button
+            type="button"
+            class="touch-btn btn-utility"
+            data-key="Enter"
+            data-code="Enter"
+            data-keycode="13"
+            data-tap="true"
+            aria-label="Enter"
+          >
+            Enter
+          </button>
+          <button
+            type="button"
+            class="touch-btn btn-utility"
+            data-key="Escape"
+            data-code="Escape"
+            data-keycode="27"
+            data-tap="true"
+            aria-label="Menú"
+          >
+            Menú
+          </button>
+        </div>
+
+        <div class="right-action-grid">
+          <button
+            type="button"
+            class="touch-btn btn-round btn-run"
+            data-key="Shift"
+            data-code="ShiftLeft"
+            data-keycode="16"
+            data-location="1"
+            aria-label="Correr"
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M13 4l-2 6 4 2-3 8" />
+              <path d="M7 10h4" />
+              <path d="M5 14h4" />
+            </svg>
+            <span>Correr</span>
+          </button>
+
+          <button
+            type="button"
+            class="touch-btn btn-round btn-use"
+            data-key=" "
+            data-code="Space"
+            data-keycode="32"
+            data-tap="true"
+            aria-label="Usar o abrir puertas"
+          >
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="4" y="3" width="16" height="18" rx="2" />
+              <line x1="12" y1="3" x2="12" y2="21" />
+              <circle cx="9.5" cy="12" r="1" fill="currentColor" />
+            </svg>
+            <span>Usar</span>
+          </button>
+
+          <button
+            type="button"
+            class="touch-btn btn-round btn-fire"
+            data-key="Control"
+            data-code="ControlLeft"
+            data-keycode="17"
+            data-location="1"
+            aria-label="Disparar"
+          >
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="7" />
+              <line x1="12" y1="2" x2="12" y2="6" />
+              <line x1="12" y1="18" x2="12" y2="22" />
+              <line x1="2" y1="12" x2="6" y2="12" />
+              <line x1="18" y1="12" x2="22" y2="12" />
+              <circle cx="12" cy="12" r="1.4" fill="currentColor" />
+            </svg>
+            <span>Disparar</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Indicador discreto de mando Bluetooth/USB conectado -->
+    <div id="gamepad-badge" aria-live="polite">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="2" y="6" width="20" height="12" rx="4" />
+        <line x1="6" y1="12" x2="10" y2="12" />
+        <line x1="8" y1="10" x2="8" y2="14" />
+        <circle cx="15.5" cy="11" r="1" fill="currentColor" />
+        <circle cx="18" cy="13" r="1" fill="currentColor" />
+      </svg>
+      <span id="gamepad-badge-text">Mando conectado</span>
+    </div>
+
+    <!-- Aviso visual flotante breve -->
+    <div id="hud-toast" role="status" aria-live="polite"></div>
+
+    <!-- Ventana rápida de controles de PC (WASD + Ratón) y Auto-Run -->
+    <div id="pc-help-modal" role="dialog" aria-modal="true" aria-labelledby="pc-help-title">
+      <div class="pc-help-card">
+        <div class="pc-help-header">
+          <h2 class="pc-help-title" id="pc-help-title">Controles de PC</h2>
+          <button
+            type="button"
+            class="pc-help-close"
+            id="btn-close-pc-help"
+            aria-label="Cerrar controles de PC"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="pc-help-grid">
+          <div class="pc-help-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div>
+          <div class="pc-help-desc">Avanzar, retroceder y desplazamiento lateral (strafe)</div>
+
+          <div class="pc-help-keys"><kbd>Ratón</kbd></div>
+          <div class="pc-help-desc">Haz clic en el juego para bloquear el cursor y girar en horizontal</div>
+
+          <div class="pc-help-keys"><kbd>Clic izq.</kbd></div>
+          <div class="pc-help-desc">Disparar</div>
+
+          <div class="pc-help-keys"><kbd>Rueda</kbd> / <kbd>Q</kbd></div>
+          <div class="pc-help-desc">Cambiar de arma (Q retrocede al arma anterior)</div>
+
+          <div class="pc-help-keys"><kbd>E</kbd> / <kbd>Espacio</kbd></div>
+          <div class="pc-help-desc">Abrir puertas y usar interruptores</div>
+
+          <div class="pc-help-keys"><kbd>Shift izq.</kbd></div>
+          <div class="pc-help-desc">Correr</div>
+
+          <div class="pc-help-keys"><kbd>Esc</kbd></div>
+          <div class="pc-help-desc">Liberar el cursor y abrir menú de pausa</div>
+
+          <div class="pc-help-keys"><kbd>F6</kbd> / <kbd>F9</kbd></div>
+          <div class="pc-help-desc">Guardado rápido y carga rápida</div>
+        </div>
+
+        <div class="pc-autorun-row">
+          <div class="pc-autorun-info">
+            <span class="pc-autorun-title">Siempre correr (Auto-Run)</span>
+            <span class="pc-autorun-sub">Mantiene Shift izquierdo activo durante la partida</span>
+          </div>
+          <button
+            type="button"
+            class="pc-autorun-toggle"
+            id="btn-toggle-autorun"
+            aria-pressed="false"
+          >
+            Desactivado
+          </button>
+        </div>
+
+        <p class="pc-help-note">
+          Puedes alternar entre modo PC y controles táctiles en cualquier momento desde el ícono de control táctil de la barra superior.
+        </p>
+      </div>
+    </div>
+
+    <!-- Pantalla de inicio estilo DOOM (1993) -->
+    <main id="start-screen">
+      <div class="start-backdrop-grid" aria-hidden="true"></div>
+      <div class="start-backdrop-scan" aria-hidden="true"></div>
+      <div class="corner-bracket corner-tl" aria-hidden="true"></div>
+      <div class="corner-bracket corner-tr" aria-hidden="true"></div>
+      <div class="corner-bracket corner-bl" aria-hidden="true"></div>
+      <div class="corner-bracket corner-br" aria-hidden="true"></div>
+
+      <div class="start-top-row">
+        <div class="start-meta">DOOM (1993) · js-dos v7</div>
+        <button
+          type="button"
+          class="btn-icon-quiet"
+          id="btn-start-fs"
+          aria-label="Activar pantalla completa"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+            <path d="M21 8V5a2 2 0 0 0-2-2h-3" />
+            <path d="M3 16v3a2 2 0 0 0 2 2h3" />
+            <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+          </svg>
+          <span>Pantalla completa</span>
+        </button>
+      </div>
+
+      <section class="start-center" aria-labelledby="doom-title">
+        <!-- Emblema SVG estilo industrial/biselado clásico de 1993 -->
+        <div class="doom-emblem-wrap">
+          <svg
+            id="doom-title"
+            role="img"
+            aria-label="DOOM"
+            viewBox="0 0 560 170"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <defs>
+              <linearGradient id="doomFill" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#f7b733" />
+                <stop offset="28%" stop-color="#e86f1c" />
+                <stop offset="60%" stop-color="#c4251d" />
+                <stop offset="100%" stop-color="#5e0d0a" />
+              </linearGradient>
+              <linearGradient id="doomBevel" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#ffe7a8" />
+                <stop offset="48%" stop-color="#3c0e0c" />
+                <stop offset="100%" stop-color="#140707" />
+              </linearGradient>
+            </defs>
+            <!-- Sombra profunda metálica -->
+            <g fill="#0c0505" transform="translate(0, 8)">
+              <polygon points="18,18 118,18 148,48 148,118 118,150 18,150 18,124 38,110 38,58 18,44" />
+              <polygon points="164,18 272,18 286,44 286,124 272,150 164,150 150,124 150,44" />
+              <polygon points="300,18 408,18 422,44 422,124 408,150 300,150 286,124 286,44" />
+              <polygon points="432,18 474,18 487,66 500,18 542,18 542,150 510,150 510,74 494,132 480,132 464,74 464,150 432,150" />
+            </g>
+            <!-- Borde biselado -->
+            <g
+              fill="url(#doomFill)"
+              stroke="url(#doomBevel)"
+              stroke-width="6"
+              stroke-linejoin="miter"
+            >
+              <!-- D -->
+              <path d="M18,18 L112,18 L142,48 L142,116 L112,146 L18,146 L18,120 L38,108 L38,56 L18,44 Z M66,48 L66,116 L96,116 L108,104 L108,60 L96,48 Z" fill-rule="evenodd" />
+              <!-- O -->
+              <path d="M166,18 L262,18 L280,44 L280,120 L262,146 L166,146 L148,120 L148,44 Z M194,48 L194,116 L234,116 L234,48 Z" fill-rule="evenodd" />
+              <!-- O -->
+              <path d="M304,18 L400,18 L418,44 L418,120 L400,146 L304,146 L286,120 L286,44 Z M332,48 L332,116 L372,116 L372,48 Z" fill-rule="evenodd" />
+              <!-- M -->
+              <polygon points="424,18 468,18 483,68 498,18 542,18 542,146 508,146 508,74 492,130 474,130 458,74 458,146 424,146" />
+            </g>
+            <!-- Línea de brillo superior sutil -->
+            <path d="M24,25 L108,25 M172,25 L256,25 M310,25 L394,25 M430,25 L462,25 M504,25 L536,25" stroke="rgba(255,244,210,0.68)" stroke-width="2" />
+          </svg>
+        </div>
+
+        <p class="start-subtitle">
+          Episodio I: Knee-Deep in the Dead<span class="sep">·</span>Tablet Android en horizontal<span class="sep">·</span>Multitouch
+        </p>
+
+        <div class="start-actions">
+          <button type="button" class="btn-primary" id="btn-play-shareware">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <polygon points="6,4 20,12 6,20" />
+            </svg>
+            <span>Jugar DOOM Shareware</span>
+          </button>
+
+          <button type="button" class="btn-secondary" id="btn-load-file">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" y1="3" x2="12" y2="15" />
+            </svg>
+            <span>Cargar paquete propio</span>
+          </button>
+
+          <input
+            type="file"
+            id="file-input"
+            accept=".jsdos,.zip,.wad"
+            hidden
+          />
+        </div>
+
+        <p class="file-hint">Selector de archivos local compatible con .jsdos, .zip y .wad</p>
+
+        <div class="start-notice" id="start-notice" role="alert" hidden></div>
+      </section>
+
+      <footer class="start-footer">
+        <span><strong>Izquierda:</strong> Mover y Strafe</span>
+        <span>·</span>
+        <span><strong>Centro/Derecha:</strong> Deslizar para girar</span>
+        <span>·</span>
+        <span><strong>Botones:</strong> Disparar · Usar · Correr · Mapa · Menú</span>
+        <span>·</span>
+        <span><strong>Arriba:</strong> Armas 1–7 y Giro</span>
+      </footer>
+    </main>
+
+    <!-- Pantalla de carga -->
+    <div id="loading-screen" role="status" aria-live="polite">
+      <h2 class="loading-title" id="loading-title">Cargando DOOM Shareware</h2>
+      <p class="loading-sub" id="loading-sub">Iniciando emulador DOSBox en WebAssembly…</p>
+      <div class="loading-bar-track" aria-hidden="true">
+        <div class="loading-bar-fill"></div>
+      </div>
+      <button type="button" class="btn-secondary" id="btn-cancel-load" style="min-height:44px; padding:10px 20px;">
+        Cancelar
+      </button>
+    </div>
+
+    <!-- Aviso de orientación horizontal para tablets Android -->
+    <div id="rotate-hint" role="dialog" aria-modal="true" aria-labelledby="rotate-title">
+      <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#e03a24" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="6" width="18" height="12" rx="2" />
+        <path d="M12 10v4" />
+        <path d="M10 12h4" />
+      </svg>
+      <h2 class="rotate-title" id="rotate-title">Gira tu tablet en horizontal</h2>
+      <p class="rotate-desc">
+        Los controles multitouch están diseñados para jugarse cómodamente con ambos pulgares en orientación horizontal.
+      </p>
+      <button type="button" class="btn-secondary" id="btn-dismiss-rotate" style="min-height:44px;">
+        Continuar de todos modos
+      </button>
+    </div>
+
+    <!-- Script oficial js-dos v7 -->
+    <script src="https://js-dos.com/v7/build/releases/latest/js-dos/js-dos.js"></script>
+
+    <script>
+      (function () {
+        'use strict';
+
+        // Configuración oficial de js-dos v7
+        if (typeof emulators !== 'undefined') {
+          emulators.pathPrefix = 'https://js-dos.com/v7/build/releases/latest/js-dos/';
+        }
+
+        // Adaptador de Worker mismo-origen: evita SecurityError cuando js-dos v7 lanza
+        // new Worker('https://js-dos.com/.../wdosbox.js') desde otro dominio o archivo local.
+        const NativeWorker = window.Worker;
+        if (typeof NativeWorker === 'function') {
+          const WrappedWorker = function (scriptUrl, options) {
+            try {
+              const resolved = new URL(String(scriptUrl), window.location.href);
+              if (
+                (resolved.protocol === 'https:' || resolved.protocol === 'http:') &&
+                resolved.origin !== window.location.origin
+              ) {
+                const baseDir = resolved.href.substring(0, resolved.href.lastIndexOf('/') + 1);
+                const shimCode = [
+                  'var _locate = function (path) {',
+                  '  if (/^(https?:|blob:|data:)/i.test(path)) return path;',
+                  '  return ' + JSON.stringify(baseDir) + ' + path;',
+                  '};',
+                  'self.WDOSBOX = self.WDOSBOX || {};',
+                  'self.WDOSBOX.locateFile = _locate;',
+                  'self.Module = self.Module || {};',
+                  'self.Module.locateFile = _locate;',
+                  'importScripts(' + JSON.stringify(resolved.href) + ');',
+                ].join('\n');
+                const workerBlobUrl = URL.createObjectURL(
+                  new Blob([shimCode], { type: 'application/javascript' })
+                );
+                const worker = new NativeWorker(workerBlobUrl, options);
+                setTimeout(() => {
+                  try {
+                    URL.revokeObjectURL(workerBlobUrl);
+                  } catch (_) {}
+                }, 30000);
+                return worker;
+              }
+            } catch (_) {
+              // Usar el constructor nativo si no es una URL HTTP/HTTPS externa
+            }
+            return new NativeWorker(scriptUrl, options);
+          };
+          WrappedWorker.prototype = NativeWorker.prototype;
+          window.Worker = WrappedWorker;
+        }
+
+        // Fuente oficial de DOOM v1.9 Shareware con CORS habilitado (Access-Control-Allow-Origin: *)
+        // Evita el error CORS de cdn.dos.zone al ejecutar desde el navegador o tablet local.
+        const SHAREWARE_BASE_URL =
+          'https://raw.githubusercontent.com/Doom-Utils/shareware-collection/master/Doom%201.9/';
+        const SHAREWARE_EXE_URL = SHAREWARE_BASE_URL + 'doom.exe';
+        const SHAREWARE_WAD_URL = SHAREWARE_BASE_URL + 'doom1.wad';
+
+        // Referencias DOM
+        const jsdosEl = document.getElementById('jsdos');
+        const startScreen = document.getElementById('start-screen');
+        const loadingScreen = document.getElementById('loading-screen');
+        const loadingTitle = document.getElementById('loading-title');
+        const loadingSub = document.getElementById('loading-sub');
+        const startNotice = document.getElementById('start-notice');
+        const controlsOverlay = document.getElementById('controls-overlay');
+        const btnPlayShareware = document.getElementById('btn-play-shareware');
+        const btnLoadFile = document.getElementById('btn-load-file');
+        const fileInput = document.getElementById('file-input');
+        const btnCancelLoad = document.getElementById('btn-cancel-load');
+        const btnExit = document.getElementById('btn-exit');
+        const btnFullscreen = document.getElementById('btn-fullscreen');
+        const btnStartFs = document.getElementById('btn-start-fs');
+        const fsIconExpand = document.getElementById('fs-icon-expand');
+        const fsIconCollapse = document.getElementById('fs-icon-collapse');
+        const fsLabel = document.getElementById('fs-label');
+        const rotateHint = document.getElementById('rotate-hint');
+        const btnDismissRotate = document.getElementById('btn-dismiss-rotate');
+        const joystickZone = document.getElementById('joystick-zone');
+        const joystickKnob = document.getElementById('joystick-knob');
+        const touchLookZone = document.getElementById('touch-look-zone');
+        const sensSlider = document.getElementById('look-sensitivity');
+        const sensValueEl = document.getElementById('sens-value');
+        const btnQuickSave = document.getElementById('btn-quicksave');
+        const btnQuickLoad = document.getElementById('btn-quickload');
+        const btnToggleTouch = document.getElementById('btn-toggle-touch');
+        const btnPcHelp = document.getElementById('btn-pc-help');
+        const pcHelpModal = document.getElementById('pc-help-modal');
+        const btnClosePcHelp = document.getElementById('btn-close-pc-help');
+        const btnToggleAutoRun = document.getElementById('btn-toggle-autorun');
+        const gamepadBadge = document.getElementById('gamepad-badge');
+        const gamepadBadgeText = document.getElementById('gamepad-badge-text');
+        const hudToast = document.getElementById('hud-toast');
+
+        const joyIndicators = {
+          ArrowUp: document.getElementById('joy-ind-up'),
+          ArrowDown: document.getElementById('joy-ind-down'),
+          Comma: document.getElementById('joy-ind-left'),
+          Period: document.getElementById('joy-ind-right'),
+        };
+
+        // Estado del emulador y ciclo de vida
+        let dosInstance = null;
+        let activeCi = null;
+        let cachedCanvas = null;
+        let currentObjectUrl = null;
+        let currentChangesUrl = null;
+        let currentSaveKey = 'doom-shareware-v1.9';
+        let readyPollTimer = null;
+        let loadTimeoutTimer = null;
+        let toastTimer = null;
+        let persistTimer = null;
+        let activeSessionToken = 0;
+        let currentWeaponIndex = 2; // Pistola por defecto (1..7)
+        let isGameplayActive = false;
+
+        function showHudToast(message, durationMs) {
+          if (toastTimer) {
+            clearTimeout(toastTimer);
+          }
+          hudToast.textContent = message;
+          hudToast.classList.add('is-visible');
+          toastTimer = setTimeout(() => {
+            toastTimer = null;
+            hudToast.classList.remove('is-visible');
+          }, durationMs || 1900);
+        }
+
+        // Sensibilidad persistida de giro táctil
+        const SENS_STORAGE_KEY = 'doom_touch_sens';
+        let lookSensitivity = 1.2;
+        try {
+          const savedSens = Number(localStorage.getItem(SENS_STORAGE_KEY));
+          if (savedSens >= 0.4 && savedSens <= 3.0) {
+            lookSensitivity = Math.round(savedSens * 10) / 10;
+          }
+        } catch (_) {}
+        sensSlider.value = String(lookSensitivity);
+        sensValueEl.textContent = lookSensitivity.toFixed(1) + '×';
+
+        sensSlider.addEventListener('input', () => {
+          lookSensitivity = Number(sensSlider.value) || 1.2;
+          sensValueEl.textContent = lookSensitivity.toFixed(1) + '×';
+          try {
+            localStorage.setItem(SENS_STORAGE_KEY, String(lookSensitivity));
+          } catch (_) {}
+        });
+
+        // -----------------------------------------------------------------
+        // 1. Motor estricto de KeyboardEvent y MouseEvent (cacheado, 60 FPS)
+        // -----------------------------------------------------------------
+        const KEY_DEFS = {
+          ArrowUp: { key: 'ArrowUp', code: 'ArrowUp', keyCode: 38, location: 0 },
+          ArrowDown: { key: 'ArrowDown', code: 'ArrowDown', keyCode: 40, location: 0 },
+          Comma: { key: ',', code: 'Comma', keyCode: 188, location: 0 },
+          Period: { key: '.', code: 'Period', keyCode: 190, location: 0 },
+          ControlLeft: { key: 'Control', code: 'ControlLeft', keyCode: 17, location: 1 },
+          Space: { key: ' ', code: 'Space', keyCode: 32, location: 0 },
+          ShiftLeft: { key: 'Shift', code: 'ShiftLeft', keyCode: 16, location: 1 },
+          Tab: { key: 'Tab', code: 'Tab', keyCode: 9, location: 0 },
+          Escape: { key: 'Escape', code: 'Escape', keyCode: 27, location: 0 },
+          Enter: { key: 'Enter', code: 'Enter', keyCode: 13, location: 0 },
+          Digit1: { key: '1', code: 'Digit1', keyCode: 49, location: 0 },
+          Digit2: { key: '2', code: 'Digit2', keyCode: 50, location: 0 },
+          Digit3: { key: '3', code: 'Digit3', keyCode: 51, location: 0 },
+          Digit4: { key: '4', code: 'Digit4', keyCode: 52, location: 0 },
+          Digit5: { key: '5', code: 'Digit5', keyCode: 53, location: 0 },
+          Digit6: { key: '6', code: 'Digit6', keyCode: 54, location: 0 },
+          Digit7: { key: '7', code: 'Digit7', keyCode: 55, location: 0 },
+          F6: { key: 'F6', code: 'F6', keyCode: 117, location: 0 },
+          F9: { key: 'F9', code: 'F9', keyCode: 120, location: 0 },
+          KeyY: { key: 'y', code: 'KeyY', keyCode: 89, location: 0 },
+        };
+
+        const keyOwners = new Map();
+        const pulseTimers = new Map();
+
+        function getEmulatorCanvas() {
+          if (cachedCanvas && cachedCanvas.isConnected) return cachedCanvas;
+          cachedCanvas = jsdosEl.querySelector('canvas');
+          return cachedCanvas;
+        }
+
+        function createKeyEvent(type, def) {
+          const ev = new KeyboardEvent(type, {
+            key: def.key,
+            code: def.code,
+            keyCode: def.keyCode,
+            which: def.keyCode,
+            location: def.location || 0,
+            bubbles: true,
+            cancelable: true,
+            composed: true,
+          });
+          if (ev.keyCode !== def.keyCode) {
+            try {
+              Object.defineProperty(ev, 'keyCode', { get: () => def.keyCode });
+              Object.defineProperty(ev, 'which', { get: () => def.keyCode });
+            } catch (_) {}
+          }
+          return ev;
+        }
+
+        function dispatchKeyboard(type, code) {
+          const def = KEY_DEFS[code];
+          if (!def) return;
+
+          const canvas = getEmulatorCanvas();
+          window.dispatchEvent(createKeyEvent(type, def));
+
+          if (canvas) {
+            if (typeof canvas.focus === 'function' && document.activeElement !== canvas) {
+              try {
+                canvas.focus({ preventScroll: true });
+              } catch (_) {}
+            }
+            canvas.dispatchEvent(createKeyEvent(type, def));
+          }
+        }
+
+        function sendLookDelta(dx) {
+          if (dx === 0) return;
+          const scaled = dx * lookSensitivity;
+
+          // Vía rápida directa hacia DOSBox (sin saturar DOM) si CommandInterface lo soporta
+          if (activeCi && typeof activeCi.sendMouseRelativeMotion === 'function') {
+            try {
+              activeCi.sendMouseRelativeMotion(scaled, 0);
+              return;
+            } catch (_) {
+              // Caer a MouseEvent sintético si el backend no implementa movimiento relativo
+            }
+          }
+
+          const canvas = getEmulatorCanvas();
+          const mouseEv = new MouseEvent('mousemove', {
+            movementX: scaled,
+            movementY: 0,
+            bubbles: true,
+            cancelable: true,
+          });
+          if (canvas) {
+            canvas.dispatchEvent(mouseEv);
+          } else {
+            window.dispatchEvent(mouseEv);
+          }
+        }
+
+        function acquireKey(code, owner) {
+          if (!KEY_DEFS[code]) return;
+          let owners = keyOwners.get(code);
+          if (!owners) {
+            owners = new Set();
+            keyOwners.set(code, owners);
+          }
+          const wasPressed = owners.size > 0;
+          owners.add(owner);
+          if (!wasPressed) {
+            dispatchKeyboard('keydown', code);
+          }
+        }
+
+        function releaseKey(code, owner) {
+          const owners = keyOwners.get(code);
+          if (!owners) return;
+          owners.delete(owner);
+          if (owners.size === 0) {
+            keyOwners.delete(code);
+            dispatchKeyboard('keyup', code);
+          }
+        }
+
+        function triggerMinPulse(code) {
+          const owner = 'pulse:' + code;
+          if (pulseTimers.has(code)) {
+            clearTimeout(pulseTimers.get(code));
+          }
+          acquireKey(code, owner);
+          pulseTimers.set(
+            code,
+            setTimeout(() => {
+              pulseTimers.delete(code);
+              releaseKey(code, owner);
+            }, 85)
+          );
+        }
+
+        // -----------------------------------------------------------------
+        // 2. Planificador requestAnimationFrame único (cero reflow en touchmove)
+        // -----------------------------------------------------------------
+        const JOY_OWNER = 'joystick';
+        const DEADZONE_RATIO = 0.22;
+        const DIAGONAL_RATIO = 0.36;
+
+        let joyCenterX = 0;
+        let joyCenterY = 0;
+        let joyMaxRadius = 56;
+        let joyTouchId = null;
+        let joyMouseActive = false;
+        let joyDirty = false;
+        let pendingJoyX = 0;
+        let pendingJoyY = 0;
+        let joyStateMask = 0; // Bitmask: 1=ArrowUp, 2=ArrowDown, 4=Comma, 8=Period
+
+        let lookTouchId = null;
+        let lookLastX = 0;
+        let lookMouseActive = false;
+        let pendingLookDx = 0;
+
+        let rafId = 0;
+
+        function cacheJoystickBounds() {
+          const rect = joystickZone.getBoundingClientRect();
+          if (rect.width > 0) {
+            joyCenterX = rect.left + rect.width * 0.5;
+            joyCenterY = rect.top + rect.height * 0.5;
+            joyMaxRadius = rect.width * 0.34;
+          }
+        }
+
+        function updateJoyDirectionBit(bit, code, isNowOn) {
+          const wasOn = (joyStateMask & bit) !== 0;
+          if (isNowOn && !wasOn) {
+            joyStateMask |= bit;
+            joyIndicators[code].classList.add('is-active');
+            acquireKey(code, JOY_OWNER);
+          } else if (!isNowOn && wasOn) {
+            joyStateMask &= ~bit;
+            joyIndicators[code].classList.remove('is-active');
+            releaseKey(code, JOY_OWNER);
+          }
+        }
+
+        function flushJoystickFrame() {
+          joyDirty = false;
+          const rawX = pendingJoyX - joyCenterX;
+          const rawY = pendingJoyY - joyCenterY;
+          const dist = Math.hypot(rawX, rawY);
+          const maxR = joyMaxRadius || 56;
+
+          const scale = dist > maxR ? maxR / dist : 1;
+          const knobX = rawX * scale;
+          const knobY = rawY * scale;
+
+          joystickKnob.style.transform =
+            'translate3d(' + knobX.toFixed(1) + 'px,' + knobY.toFixed(1) + 'px,0)';
+
+          let up = false;
+          let down = false;
+          let left = false;
+          let right = false;
+
+          if (dist >= maxR * DEADZONE_RATIO) {
+            const nx = rawX / dist;
+            const ny = rawY / dist;
+            up = ny < -DIAGONAL_RATIO;
+            down = ny > DIAGONAL_RATIO;
+            left = nx < -DIAGONAL_RATIO;
+            right = nx > DIAGONAL_RATIO;
+          }
+
+          updateJoyDirectionBit(1, 'ArrowUp', up);
+          updateJoyDirectionBit(2, 'ArrowDown', down);
+          updateJoyDirectionBit(4, 'Comma', left);
+          updateJoyDirectionBit(8, 'Period', right);
+        }
+
+        function onAnimationFrame() {
+          rafId = 0;
+          if (joyDirty) {
+            flushJoystickFrame();
+          }
+          if (pendingLookDx !== 0) {
+            const dx = pendingLookDx;
+            pendingLookDx = 0;
+            sendLookDelta(dx);
+          }
+        }
+
+        function scheduleFrame() {
+          if (rafId === 0) {
+            rafId = requestAnimationFrame(onAnimationFrame);
+          }
+        }
+
+        function resetJoystickState() {
+          joyTouchId = null;
+          joyMouseActive = false;
+          joyDirty = false;
+          updateJoyDirectionBit(1, 'ArrowUp', false);
+          updateJoyDirectionBit(2, 'ArrowDown', false);
+          updateJoyDirectionBit(4, 'Comma', false);
+          updateJoyDirectionBit(8, 'Period', false);
+          joystickKnob.classList.remove('is-active');
+          joystickKnob.style.transform = 'translate3d(0,0,0)';
+        }
+
+        function resetLookState() {
+          lookTouchId = null;
+          lookMouseActive = false;
+          pendingLookDx = 0;
+        }
+
+        // -----------------------------------------------------------------
+        // 3. Delegación multitouch unificada sobre #controls-overlay
+        //    (solo 4 listeners táctiles para joystick + giro + botones + armas)
+        // -----------------------------------------------------------------
+        const weaponButtons = Array.from(document.querySelectorAll('.weapon-btn[data-weapon]'));
+        const activeButtonTouches = new Map(); // touchId -> { btn, code, owner }
+        const btnRefCounts = new Map(); // btn -> count
+
+        function selectWeaponHighlight(num) {
+          const parsed = Number(num);
+          if (parsed >= 1 && parsed <= 7) {
+            currentWeaponIndex = parsed;
+          }
+          for (let i = 0; i < weaponButtons.length; i++) {
+            const b = weaponButtons[i];
+            b.classList.toggle('is-selected', b.dataset.weapon === String(num));
+          }
+        }
+
+        function pressButtonTouch(id, btn) {
+          const code = btn.dataset.code;
+          if (!code) return;
+          const isTap = btn.dataset.tap === 'true';
+          const weaponNum = btn.dataset.weapon;
+          const owner = 'btn:' + code;
+
+          const count = btnRefCounts.get(btn) || 0;
+          btnRefCounts.set(btn, count + 1);
+          activeButtonTouches.set(id, { btn, code, owner });
+
+          if (count === 0) {
+            btn.classList.add('is-pressed');
+            if (weaponNum) {
+              selectWeaponHighlight(weaponNum);
+              triggerMinPulse(code);
+            } else if (isTap) {
+              triggerMinPulse(code);
+              acquireKey(code, owner);
+            } else {
+              acquireKey(code, owner);
+            }
+          }
+        }
+
+        function releaseButtonTouch(id) {
+          const entry = activeButtonTouches.get(id);
+          if (!entry) return;
+          activeButtonTouches.delete(id);
+          const next = Math.max(0, (btnRefCounts.get(entry.btn) || 1) - 1);
+          if (next === 0) {
+            btnRefCounts.delete(entry.btn);
+            entry.btn.classList.remove('is-pressed');
+            releaseKey(entry.code, entry.owner);
+          } else {
+            btnRefCounts.set(entry.btn, next);
+          }
+        }
+
+        function releaseAllKeys() {
+          if (rafId !== 0) {
+            cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
+          for (const [, timer] of pulseTimers.entries()) {
+            clearTimeout(timer);
+          }
+          pulseTimers.clear();
+
+          const activeCodes = Array.from(keyOwners.keys());
+          keyOwners.clear();
+          for (let i = 0; i < activeCodes.length; i++) {
+            dispatchKeyboard('keyup', activeCodes[i]);
+          }
+
+          resetJoystickState();
+          resetLookState();
+
+          for (const [btn] of btnRefCounts.entries()) {
+            btn.classList.remove('is-pressed');
+          }
+          btnRefCounts.clear();
+          activeButtonTouches.clear();
+          if (typeof resetGamepadHeldState === 'function') {
+            resetGamepadHeldState();
+          }
+        }
+
+        controlsOverlay.addEventListener(
+          'touchstart',
+          (e) => {
+            // Al tocar la pantalla, volver a mostrar los controles táctiles si estaban ocultos por el mando
+            if (controlsOverlay.classList.contains('gamepad-active')) {
+              controlsOverlay.classList.remove('gamepad-active');
+              updateGamepadBadge();
+            }
+
+            const target = e.target;
+            // Permitir que el deslizador de sensibilidad funcione nativamente sin interferencias
+            if (target && target.closest && target.closest('.sens-control')) {
+              return;
+            }
+            if (
+              target &&
+              target.closest &&
+              (target.closest('#btn-exit') ||
+                target.closest('#btn-fullscreen') ||
+                target.closest('#btn-quicksave') ||
+                target.closest('#btn-quickload') ||
+                target.closest('#btn-toggle-touch') ||
+                target.closest('#btn-pc-help'))
+            ) {
+              return;
+            }
+
+            e.preventDefault();
+            const touches = e.changedTouches;
+            for (let i = 0; i < touches.length; i++) {
+              const t = touches[i];
+              const el = document.elementFromPoint(t.clientX, t.clientY) || target;
+              if (!el || !el.closest) continue;
+
+              const btn = el.closest('.touch-btn[data-code]');
+              if (btn) {
+                pressButtonTouch('t:' + t.identifier, btn);
+                continue;
+              }
+
+              if (el.closest('#joystick-zone')) {
+                if (joyTouchId === null) {
+                  joyTouchId = t.identifier;
+                  cacheJoystickBounds();
+                  joystickKnob.classList.add('is-active');
+                  pendingJoyX = t.clientX;
+                  pendingJoyY = t.clientY;
+                  joyDirty = true;
+                  scheduleFrame();
+                }
+                continue;
+              }
+
+              if (el.closest('#touch-look-zone')) {
+                if (lookTouchId === null) {
+                  lookTouchId = t.identifier;
+                  lookLastX = t.clientX;
+                }
+              }
+            }
+          },
+          { passive: false }
+        );
+
+        controlsOverlay.addEventListener(
+          'touchmove',
+          (e) => {
+            const touches = e.changedTouches;
+            let handled = false;
+            for (let i = 0; i < touches.length; i++) {
+              const t = touches[i];
+              if (t.identifier === joyTouchId) {
+                pendingJoyX = t.clientX;
+                pendingJoyY = t.clientY;
+                joyDirty = true;
+                handled = true;
+              } else if (t.identifier === lookTouchId) {
+                const dx = t.clientX - lookLastX;
+                lookLastX = t.clientX;
+                if (dx !== 0) {
+                  pendingLookDx += dx;
+                  handled = true;
+                }
+              }
+            }
+            if (handled) {
+              e.preventDefault();
+              scheduleFrame();
+            }
+          },
+          { passive: false }
+        );
+
+        function handleOverlayTouchEnd(e) {
+          const touches = e.changedTouches;
+          for (let i = 0; i < touches.length; i++) {
+            const t = touches[i];
+            if (t.identifier === joyTouchId) {
+              resetJoystickState();
+            } else if (t.identifier === lookTouchId) {
+              resetLookState();
+            } else {
+              releaseButtonTouch('t:' + t.identifier);
+            }
+          }
+          // Red de seguridad: si no queda ningún dedo en pantalla, liberar todo
+          if (e.touches && e.touches.length === 0) {
+            if (joyTouchId !== null) resetJoystickState();
+            if (lookTouchId !== null) resetLookState();
+            if (activeButtonTouches.size > 0) {
+              const ids = Array.from(activeButtonTouches.keys());
+              for (let i = 0; i < ids.length; i++) releaseButtonTouch(ids[i]);
+            }
+          }
+        }
+
+        controlsOverlay.addEventListener('touchend', handleOverlayTouchEnd, { passive: false });
+        controlsOverlay.addEventListener('touchcancel', handleOverlayTouchEnd, { passive: false });
+
+        // Soporte ligero de ratón para pruebas en escritorio (solo 3 listeners)
+        controlsOverlay.addEventListener('mousedown', (e) => {
+          if (e.button !== 0) return;
+          if (controlsOverlay.classList.contains('gamepad-active')) {
+            controlsOverlay.classList.remove('gamepad-active');
+            updateGamepadBadge();
+          }
+          const target = e.target;
+          if (!target || !target.closest) return;
+          if (
+            target.closest('.sens-control') ||
+            target.closest('#btn-exit') ||
+            target.closest('#btn-fullscreen') ||
+            target.closest('#btn-quicksave') ||
+            target.closest('#btn-quickload') ||
+            target.closest('#btn-toggle-touch') ||
+            target.closest('#btn-pc-help')
+          ) {
+            return;
+          }
+          const btn = target.closest('.touch-btn[data-code]');
+          if (btn) {
+            e.preventDefault();
+            pressButtonTouch('mouse', btn);
+            return;
+          }
+          if (target.closest('#joystick-zone')) {
+            e.preventDefault();
+            joyMouseActive = true;
+            cacheJoystickBounds();
+            joystickKnob.classList.add('is-active');
+            pendingJoyX = e.clientX;
+            pendingJoyY = e.clientY;
+            joyDirty = true;
+            scheduleFrame();
+            return;
+          }
+          if (target.closest('#touch-look-zone')) {
+            e.preventDefault();
+            lookMouseActive = true;
+            lookLastX = e.clientX;
+          }
+        });
+
+        window.addEventListener('mousemove', (e) => {
+          if (joyMouseActive) {
+            pendingJoyX = e.clientX;
+            pendingJoyY = e.clientY;
+            joyDirty = true;
+            scheduleFrame();
+          } else if (lookMouseActive) {
+            const dx = e.clientX - lookLastX;
+            lookLastX = e.clientX;
+            if (dx !== 0) {
+              pendingLookDx += dx;
+              scheduleFrame();
+            }
+          }
+        });
+
+        window.addEventListener('mouseup', () => {
+          if (joyMouseActive) resetJoystickState();
+          if (lookMouseActive) resetLookState();
+          releaseButtonTouch('mouse');
+        });
+
+        // Recalcular geometría del joystick solo al redimensionar o girar tablet
+        window.addEventListener('resize', cacheJoystickBounds, { passive: true });
+        window.addEventListener('orientationchange', cacheJoystickBounds, { passive: true });
+
+        // Bloquear menú contextual y selección de texto en juego
+        function blockContextAndSelection(e) {
+          e.preventDefault();
+          return false;
+        }
+        document.addEventListener('contextmenu', blockContextAndSelection, { passive: false });
+        document.addEventListener('selectstart', blockContextAndSelection, { passive: false });
+        document.addEventListener('dragstart', blockContextAndSelection, { passive: false });
+
+        window.addEventListener('blur', releaseAllKeys);
+        window.addEventListener('pagehide', releaseAllKeys);
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) releaseAllKeys();
+        });
+
+        // -----------------------------------------------------------------
+        // 4. Pantalla completa y bloqueo opcional en horizontal
+        // -----------------------------------------------------------------
+        function isFullscreen() {
+          return Boolean(
+            document.fullscreenElement ||
+              document.webkitFullscreenElement ||
+              document.mozFullScreenElement
+          );
+        }
+
+        function updateFullscreenUi() {
+          const fs = isFullscreen();
+          fsIconExpand.style.display = fs ? 'none' : 'block';
+          fsIconCollapse.style.display = fs ? 'block' : 'none';
+          fsLabel.textContent = fs ? 'Salir' : 'Pantalla completa';
+        }
+
+        async function toggleFullscreen() {
+          const root = document.documentElement;
+          try {
+            if (!isFullscreen()) {
+              if (root.requestFullscreen) {
+                await root.requestFullscreen({ navigationUI: 'hide' });
+              } else if (root.webkitRequestFullscreen) {
+                await root.webkitRequestFullscreen();
+              }
+              if (screen.orientation && screen.orientation.lock) {
+                try {
+                  await screen.orientation.lock('landscape');
+                } catch (_) {
+                  // Android WebView o escritorio pueden ignorar lock()
+                }
+              }
+            } else {
+              if (document.exitFullscreen) {
+                await document.exitFullscreen();
+              } else if (document.webkitExitFullscreen) {
+                await document.webkitExitFullscreen();
+              }
+            }
+          } catch (_) {
+            // Navegador restringe pantalla completa en iframe o sin soporte
+          }
+          updateFullscreenUi();
+        }
+
+        document.addEventListener('fullscreenchange', () => {
+          updateFullscreenUi();
+          releaseAllKeys();
+        });
+        document.addEventListener('webkitfullscreenchange', updateFullscreenUi);
+
+        let lastFsTouchAt = 0;
+        btnFullscreen.addEventListener(
+          'touchstart',
+          (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            lastFsTouchAt = Date.now();
+            toggleFullscreen();
+          },
+          { passive: false }
+        );
+        btnFullscreen.addEventListener('click', () => {
+          if (Date.now() - lastFsTouchAt < 450) return;
+          toggleFullscreen();
+        });
+
+        btnStartFs.addEventListener('click', toggleFullscreen);
+
+        btnDismissRotate.addEventListener('click', () => {
+          rotateHint.classList.add('is-dismissed');
+        });
+
+        // -----------------------------------------------------------------
+        // 4a. Detección automática táctil vs. PC + interruptor manual
+        // -----------------------------------------------------------------
+        const TOUCH_PREF_KEY = 'doom_touch_controls_pref';
+        const finePointerQuery = window.matchMedia
+          ? window.matchMedia('(hover: hover) and (pointer: fine)')
+          : null;
+
+        function shouldHideTouchByDefault() {
+          const noTouch = (navigator.maxTouchPoints || 0) === 0;
+          const fineHover = Boolean(finePointerQuery && finePointerQuery.matches);
+          return noTouch || fineHover;
+        }
+
+        let hasManualTouchPref = false;
+        let touchControlsVisible = !shouldHideTouchByDefault();
+        try {
+          const savedPref = localStorage.getItem(TOUCH_PREF_KEY);
+          if (savedPref === 'show') {
+            touchControlsVisible = true;
+            hasManualTouchPref = true;
+          } else if (savedPref === 'hide') {
+            touchControlsVisible = false;
+            hasManualTouchPref = true;
+          }
+        } catch (_) {}
+
+        function applyTouchControlsVisibility(show, notify) {
+          touchControlsVisible = Boolean(show);
+          if (!touchControlsVisible) {
+            resetJoystickState();
+            resetLookState();
+            if (activeButtonTouches.size > 0) {
+              const ids = Array.from(activeButtonTouches.keys());
+              for (let i = 0; i < ids.length; i++) releaseButtonTouch(ids[i]);
+            }
+          }
+          controlsOverlay.classList.toggle('touch-hidden', !touchControlsVisible);
+          if (btnToggleTouch) {
+            btnToggleTouch.classList.toggle('is-on', touchControlsVisible);
+            btnToggleTouch.setAttribute('aria-pressed', touchControlsVisible ? 'true' : 'false');
+            const label = touchControlsVisible
+              ? 'Ocultar controles táctiles'
+              : 'Mostrar controles táctiles';
+            btnToggleTouch.setAttribute('aria-label', label);
+            btnToggleTouch.setAttribute('title', label);
+          }
+          if (touchControlsVisible) {
+            cacheJoystickBounds();
+          } else {
+            const canvas = getEmulatorCanvas();
+            if (canvas && typeof canvas.focus === 'function') {
+              try {
+                canvas.focus({ preventScroll: true });
+              } catch (_) {}
+            }
+          }
+          if (notify) {
+            showHudToast(
+              touchControlsVisible ? 'Controles táctiles visibles' : 'Controles táctiles ocultos',
+              1600
+            );
+          }
+        }
+
+        function toggleTouchControls() {
+          hasManualTouchPref = true;
+          const next = !touchControlsVisible;
+          try {
+            localStorage.setItem(TOUCH_PREF_KEY, next ? 'show' : 'hide');
+          } catch (_) {}
+          if (controlsOverlay.classList.contains('gamepad-active')) {
+            controlsOverlay.classList.remove('gamepad-active');
+            updateGamepadBadge();
+          }
+          applyTouchControlsVisibility(next, true);
+        }
+
+        applyTouchControlsVisibility(touchControlsVisible, false);
+
+        if (finePointerQuery && typeof finePointerQuery.addEventListener === 'function') {
+          finePointerQuery.addEventListener('change', () => {
+            if (!hasManualTouchPref) {
+              applyTouchControlsVisibility(!shouldHideTouchByDefault(), false);
+            }
+          });
+        }
+
+        let lastToggleTouchAt = 0;
+        btnToggleTouch.addEventListener(
+          'touchstart',
+          (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            lastToggleTouchAt = Date.now();
+            toggleTouchControls();
+          },
+          { passive: false }
+        );
+        btnToggleTouch.addEventListener('click', () => {
+          if (Date.now() - lastToggleTouchAt < 450) return;
+          toggleTouchControls();
+        });
+
+        // -----------------------------------------------------------------
+        // 4c-pc. Controles modernos para PC (WASD + Pointer Lock + Auto-Run)
+        // -----------------------------------------------------------------
+        const AUTORUN_STORAGE_KEY = 'doom_autorun_enabled';
+        const AUTORUN_OWNER = 'autorun';
+        const PC_MOUSE_FIRE_OWNER = 'pc:mouse0';
+
+        const PC_KEY_MAP = {
+          KeyW: 'ArrowUp',
+          KeyS: 'ArrowDown',
+          KeyA: 'Comma',
+          KeyD: 'Period',
+          KeyE: 'Space',
+        };
+
+        let pcHelpOpen = false;
+        let autoRunEnabled = false;
+        let lastWheelCycleAt = 0;
+
+        try {
+          autoRunEnabled = localStorage.getItem(AUTORUN_STORAGE_KEY) === '1';
+        } catch (_) {}
+
+        function isPointerLocked() {
+          const pl = document.pointerLockElement;
+          return Boolean(pl && (pl === getEmulatorCanvas() || jsdosEl.contains(pl)));
+        }
+
+        function updateAutoRunUi() {
+          if (!btnToggleAutoRun) return;
+          btnToggleAutoRun.classList.toggle('is-on', autoRunEnabled);
+          btnToggleAutoRun.setAttribute('aria-pressed', autoRunEnabled ? 'true' : 'false');
+          btnToggleAutoRun.textContent = autoRunEnabled ? 'Activo' : 'Desactivado';
+        }
+
+        function syncAutoRunState() {
+          if (autoRunEnabled && isGameplayActive && !pcHelpOpen) {
+            acquireKey('ShiftLeft', AUTORUN_OWNER);
+          } else {
+            releaseKey('ShiftLeft', AUTORUN_OWNER);
+          }
+          updateAutoRunUi();
+        }
+
+        function releasePcInputs() {
+          const codes = Object.keys(PC_KEY_MAP);
+          for (let i = 0; i < codes.length; i++) {
+            const pcCode = codes[i];
+            releaseKey(PC_KEY_MAP[pcCode], 'pc:' + pcCode);
+          }
+          releaseKey('ControlLeft', PC_MOUSE_FIRE_OWNER);
+        }
+
+        function openPcHelp() {
+          pcHelpOpen = true;
+          if (isPointerLocked() && typeof document.exitPointerLock === 'function') {
+            try {
+              document.exitPointerLock();
+            } catch (_) {}
+          }
+          releasePcInputs();
+          releaseKey('ShiftLeft', AUTORUN_OWNER);
+          pcHelpModal.classList.add('is-open');
+          btnPcHelp.classList.add('is-active');
+          btnPcHelp.setAttribute('aria-expanded', 'true');
+        }
+
+        function closePcHelp() {
+          pcHelpOpen = false;
+          pcHelpModal.classList.remove('is-open');
+          btnPcHelp.classList.remove('is-active');
+          btnPcHelp.setAttribute('aria-expanded', 'false');
+          syncAutoRunState();
+          const canvas = getEmulatorCanvas();
+          if (canvas && typeof canvas.focus === 'function') {
+            try {
+              canvas.focus({ preventScroll: true });
+            } catch (_) {}
+          }
+        }
+
+        updateAutoRunUi();
+
+        let lastHelpTouchAt = 0;
+        btnPcHelp.addEventListener(
+          'touchstart',
+          (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            lastHelpTouchAt = Date.now();
+            if (pcHelpOpen) closePcHelp();
+            else openPcHelp();
+          },
+          { passive: false }
+        );
+        btnPcHelp.addEventListener('click', () => {
+          if (Date.now() - lastHelpTouchAt < 450) return;
+          if (pcHelpOpen) closePcHelp();
+          else openPcHelp();
+        });
+
+        btnClosePcHelp.addEventListener('click', closePcHelp);
+        pcHelpModal.addEventListener('click', (e) => {
+          if (e.target === pcHelpModal) {
+            closePcHelp();
+          }
+        });
+
+        btnToggleAutoRun.addEventListener('click', () => {
+          autoRunEnabled = !autoRunEnabled;
+          try {
+            localStorage.setItem(AUTORUN_STORAGE_KEY, autoRunEnabled ? '1' : '0');
+          } catch (_) {}
+          syncAutoRunState();
+          showHudToast(
+            autoRunEnabled ? 'Siempre correr: activo' : 'Siempre correr: desactivado',
+            1600
+          );
+        });
+
+        // Traducción en fase de captura (solo eventos reales e.isTrusted para evitar bucles)
+        window.addEventListener(
+          'keydown',
+          (e) => {
+            if (!e.isTrusted) return;
+
+            if (pcHelpOpen) {
+              if (e.code === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                closePcHelp();
+              }
+              return;
+            }
+
+            if (!isGameplayActive) return;
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+            const tag = e.target && e.target.tagName;
+            if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+            // Sincronizar indicador visual cuando se pulsan 1..7 en el teclado físico
+            if (e.code && e.code.length === 6 && e.code.startsWith('Digit')) {
+              const num = Number(e.code.charAt(5));
+              if (num >= 1 && num <= 7) {
+                selectWeaponHighlight(num);
+              }
+              return;
+            }
+
+            if (e.code === 'Escape') {
+              if (isPointerLocked() && typeof document.exitPointerLock === 'function') {
+                try {
+                  document.exitPointerLock();
+                } catch (_) {}
+              }
+              e.preventDefault();
+              e.stopPropagation();
+              triggerMinPulse('Escape');
+              return;
+            }
+
+            if (e.code === 'KeyQ') {
+              e.preventDefault();
+              e.stopPropagation();
+              if (!e.repeat) {
+                cycleWeapon(-1);
+              }
+              return;
+            }
+
+            const mapped = PC_KEY_MAP[e.code];
+            if (mapped) {
+              e.preventDefault();
+              e.stopPropagation();
+              if (!e.repeat) {
+                acquireKey(mapped, 'pc:' + e.code);
+              }
+            }
+          },
+          true
+        );
+
+        window.addEventListener(
+          'keyup',
+          (e) => {
+            if (!e.isTrusted) return;
+            const mapped = PC_KEY_MAP[e.code];
+            if (mapped) {
+              e.preventDefault();
+              e.stopPropagation();
+              releaseKey(mapped, 'pc:' + e.code);
+            } else if (e.code === 'KeyQ' && isGameplayActive && !pcHelpOpen) {
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          },
+          true
+        );
+
+        // Pointer Lock API: clic sobre el lienzo en PC para capturar cursor
+        jsdosEl.addEventListener('click', () => {
+          if (!isGameplayActive || touchControlsVisible || pcHelpOpen) return;
+          if (isPointerLocked()) return;
+          const canvas = getEmulatorCanvas();
+          if (canvas && typeof canvas.requestPointerLock === 'function') {
+            try {
+              const maybePromise = canvas.requestPointerLock();
+              if (maybePromise && typeof maybePromise.catch === 'function') {
+                maybePromise.catch(() => {});
+              }
+            } catch (_) {}
+          }
+        });
+
+        // Mover ratón con cursor bloqueado: solo eje horizontal (movementY siempre 0)
+        document.addEventListener(
+          'mousemove',
+          (e) => {
+            if (!e.isTrusted) return;
+            if (!isGameplayActive || touchControlsVisible || pcHelpOpen) return;
+            if (!isPointerLocked()) return;
+
+            e.stopPropagation();
+            const rawDx = e.movementX || 0;
+            if (rawDx !== 0) {
+              const clampedDx = rawDx > 240 ? 240 : rawDx < -240 ? -240 : rawDx;
+              sendLookDelta(clampedDx);
+            }
+          },
+          true
+        );
+
+        // Clic izquierdo bloqueado -> Disparar (ControlLeft)
+        document.addEventListener(
+          'mousedown',
+          (e) => {
+            if (!e.isTrusted || e.button !== 0) return;
+            if (!isGameplayActive || touchControlsVisible || pcHelpOpen) return;
+            if (!isPointerLocked()) return;
+            e.preventDefault();
+            e.stopPropagation();
+            acquireKey('ControlLeft', PC_MOUSE_FIRE_OWNER);
+          },
+          true
+        );
+
+        document.addEventListener(
+          'mouseup',
+          (e) => {
+            if (!e.isTrusted || e.button !== 0) return;
+            if (keyOwners.has('ControlLeft')) {
+              const owners = keyOwners.get('ControlLeft');
+              if (owners && owners.has(PC_MOUSE_FIRE_OWNER)) {
+                e.preventDefault();
+                e.stopPropagation();
+                releaseKey('ControlLeft', PC_MOUSE_FIRE_OWNER);
+              }
+            }
+          },
+          true
+        );
+
+        // Rueda del ratón -> cambiar armas (1 a 7)
+        window.addEventListener(
+          'wheel',
+          (e) => {
+            if (!isGameplayActive || touchControlsVisible || pcHelpOpen) return;
+            const target = e.target;
+            const overCanvas = isPointerLocked() || (target && jsdosEl.contains(target));
+            if (!overCanvas) return;
+
+            e.preventDefault();
+            const now = Date.now();
+            if (now - lastWheelCycleAt < 90) return;
+            if (e.deltaY > 0) {
+              lastWheelCycleAt = now;
+              cycleWeapon(1);
+            } else if (e.deltaY < 0) {
+              lastWheelCycleAt = now;
+              cycleWeapon(-1);
+            }
+          },
+          { passive: false, capture: true }
+        );
+
+        document.addEventListener('pointerlockchange', () => {
+          if (isPointerLocked()) {
+            showHudToast('Cursor capturado · Esc para menú', 1800);
+          } else {
+            releaseKey('ControlLeft', PC_MOUSE_FIRE_OWNER);
+          }
+        });
+
+        window.addEventListener('focus', () => {
+          if (isGameplayActive && !pcHelpOpen) {
+            syncAutoRunState();
+          }
+        });
+
+        // -----------------------------------------------------------------
+        // 4b. Soporte completo Xbox / 8BitDo Ultimate 2C / DualShock / DualSense
+        //     (sin requerir touchpad y activo desde la pantalla de inicio)
+        // -----------------------------------------------------------------
+        const GP_OWNER = 'gamepad';
+        const GP_DEADZONE = 0.2;
+        const GP_TURN_SPEED = 18;
+
+        let gamepadRafId = 0;
+        let gpLastTime = 0;
+        let gpConnectedCount = 0;
+        let gpActiveProfile = { label: 'Mando', confirmBtn: 'A', backBtn: 'B' };
+        const gpHeldKeys = new Set();
+        const gpPrevButtons = new Map(); // buttonKey -> boolean
+        const gpAxisBaseline = new Map(); // gp.id + ':' + axisIdx -> number
+
+        function getGamepadProfile(gp) {
+          const id = String((gp && gp.id) || '').toLowerCase();
+          if (id.includes('8bitdo') || id.includes('2dc8')) {
+            return { label: '8BitDo', confirmBtn: 'A', backBtn: 'B' };
+          }
+          if (
+            id.includes('dualsense') ||
+            id.includes('dualshock') ||
+            id.includes('playstation') ||
+            id.includes('wireless controller') ||
+            id.includes('sony') ||
+            id.includes('054c')
+          ) {
+            return { label: 'DualShock', confirmBtn: '✕', backBtn: '○' };
+          }
+          if (
+            id.includes('xbox') ||
+            id.includes('xinput') ||
+            id.includes('microsoft') ||
+            id.includes('045e')
+          ) {
+            return { label: 'Xbox', confirmBtn: 'A', backBtn: 'B' };
+          }
+          return { label: 'Mando', confirmBtn: 'A', backBtn: 'B' };
+        }
+
+        function setGamepadKey(code, pressed) {
+          if (pressed) {
+            if (!gpHeldKeys.has(code)) {
+              gpHeldKeys.add(code);
+              acquireKey(code, GP_OWNER);
+            }
+          } else if (gpHeldKeys.has(code)) {
+            gpHeldKeys.delete(code);
+            releaseKey(code, GP_OWNER);
+          }
+        }
+
+        function resetGamepadHeldState(clearEdges) {
+          for (const code of gpHeldKeys) {
+            releaseKey(code, GP_OWNER);
+          }
+          gpHeldKeys.clear();
+          if (clearEdges) {
+            gpPrevButtons.clear();
+          }
+        }
+
+        function updateGamepadBadge() {
+          const hasPad = gpConnectedCount > 0;
+          gamepadBadge.classList.toggle('is-visible', hasPad);
+          if (!hasPad) return;
+
+          if (!isGameplayActive) {
+            const onStart =
+              !startScreen.classList.contains('is-hidden') &&
+              !loadingScreen.classList.contains('is-visible');
+            gamepadBadgeText.textContent = onStart
+              ? gpActiveProfile.label + ' conectado · Pulsa ' + gpActiveProfile.confirmBtn + ' para jugar'
+              : gpActiveProfile.label + ' conectado';
+          } else if (controlsOverlay.classList.contains('gamepad-active')) {
+            gamepadBadgeText.textContent = gpActiveProfile.label + ' activo';
+          } else {
+            gamepadBadgeText.textContent = gpActiveProfile.label + ' conectado';
+          }
+        }
+
+        function cycleWeapon(delta) {
+          let next = currentWeaponIndex + delta;
+          if (next < 1) next = 7;
+          if (next > 7) next = 1;
+          selectWeaponHighlight(next);
+          triggerMinPulse('Digit' + next);
+        }
+
+        function readGamepadButton(gp, idx) {
+          const b = gp.buttons && gp.buttons[idx];
+          return Boolean(b && (b.pressed || b.value > 0.35));
+        }
+
+        function readRightStickX(gp) {
+          const axes = gp.axes;
+          if (!axes || axes.length < 3) return 0;
+
+          // Mando estándar (Xbox XInput, 8BitDo Ultimate 2C X-input, DualShock/DualSense moderno)
+          if (gp.mapping === 'standard') {
+            return axes[2] || 0;
+          }
+
+          // Auto-calibración para mandos Bluetooth D-Input / Android sin mapping estándar
+          const padKey = (gp.id || 'pad') + ':' + (gp.index || 0);
+          if (!gpAxisBaseline.has(padKey + ':2')) {
+            gpAxisBaseline.set(padKey + ':2', axes[2] || 0);
+          }
+          const base2 = gpAxisBaseline.get(padKey + ':2');
+          // Si axes[2] descansa cerca de -1 o +1 (es gatillo L2/R2 en Linux/Android), usar axes[3]
+          if (Math.abs(base2) > 0.5 && axes.length >= 4) {
+            if (!gpAxisBaseline.has(padKey + ':3')) {
+              gpAxisBaseline.set(padKey + ':3', axes[3] || 0);
+            }
+            const base3 = gpAxisBaseline.get(padKey + ':3');
+            if (Math.abs(base3) <= 0.5) {
+              return axes[3] || 0;
+            }
+          }
+          return Math.abs(base2) <= 0.5 ? axes[2] || 0 : 0;
+        }
+
+        function readDpadDirections(gp) {
+          let up = readGamepadButton(gp, 12);
+          let down = readGamepadButton(gp, 13);
+          let left = readGamepadButton(gp, 14);
+          let right = readGamepadButton(gp, 15);
+
+          // Respaldo HAT switch en axes[9] (DualShock / 8BitDo D-Input sin buttons[12..15])
+          if (!up && !down && !left && !right && gp.axes && gp.axes.length >= 10) {
+            const hat = gp.axes[9];
+            if (typeof hat === 'number' && hat >= -1.05 && hat <= 1.05) {
+              if (hat < -0.85) {
+                up = true;
+              } else if (hat < -0.57) {
+                up = true;
+                right = true;
+              } else if (hat < -0.28) {
+                right = true;
+              } else if (hat < 0.0) {
+                down = true;
+                right = true;
+              } else if (hat < 0.28) {
+                down = true;
+              } else if (hat < 0.57) {
+                down = true;
+                left = true;
+              } else if (hat < 0.85) {
+                left = true;
+              } else {
+                up = true;
+                left = true;
+              }
+            }
+          }
+          return { up, down, left, right };
+        }
+
+        function pollGamepadFrame(now) {
+          gamepadRafId = 0;
+
+          const dt = gpLastTime > 0 ? Math.min(50, now - gpLastTime) : 16.67;
+          gpLastTime = now;
+
+          const pads =
+            typeof navigator.getGamepads === 'function' ? navigator.getGamepads() : [];
+          let gp = null;
+          let count = 0;
+          for (let i = 0; i < pads.length; i++) {
+            if (pads[i] && pads[i].connected) {
+              count++;
+              if (!gp) gp = pads[i];
+            }
+          }
+
+          if (gp) {
+            const nextProfile = getGamepadProfile(gp);
+            if (nextProfile.label !== gpActiveProfile.label) {
+              gpActiveProfile = nextProfile;
+              updateGamepadBadge();
+            }
+          }
+
+          if (count !== gpConnectedCount) {
+            gpConnectedCount = count;
+            updateGamepadBadge();
+          }
+
+          if (gp) {
+            const btnA = readGamepadButton(gp, 0); // A / Cruz (Confirmar / Usar)
+            const btnB = readGamepadButton(gp, 1); // B / Círculo (Atrás / Menú)
+            const btnX = readGamepadButton(gp, 2); // X / Cuadrado (Usar)
+            const btnY = readGamepadButton(gp, 3); // Y / Triángulo (Mapa rápido sin touchpad)
+            const prevWeapon = readGamepadButton(gp, 4); // LB / L1
+            const nextWeapon = readGamepadButton(gp, 5); // RB / R1
+            const run = readGamepadButton(gp, 6) || readGamepadButton(gp, 10); // LT/L2 o L3
+            const fire = readGamepadButton(gp, 7); // RT / R2
+            const backBtn = readGamepadButton(gp, 8); // Select / Back / View / Share / Create
+            const startBtn = readGamepadButton(gp, 9); // Start / Options / Menu
+            const touchpadBtn = gp.buttons && gp.buttons.length > 17 ? readGamepadButton(gp, 17) : false;
+
+            const prevA = Boolean(gpPrevButtons.get('a'));
+            const prevB = Boolean(gpPrevButtons.get('b'));
+            const prevY = Boolean(gpPrevButtons.get('y'));
+            const prevLB = Boolean(gpPrevButtons.get('lb'));
+            const prevRB = Boolean(gpPrevButtons.get('rb'));
+            const prevBack = Boolean(gpPrevButtons.get('back'));
+            const prevStart = Boolean(gpPrevButtons.get('start'));
+
+            // Navegación del modal de ayuda de PC con mando
+            if (pcHelpOpen) {
+              if ((btnA && !prevA) || (btnB && !prevB) || (startBtn && !prevStart)) {
+                closePcHelp();
+              }
+              resetGamepadHeldState(false);
+            } else if (!isGameplayActive) {
+              // Pantalla de inicio / carga: permitir pulsar A/Cruz o Start para JUGAR
+              const onStart = !startScreen.classList.contains('is-hidden');
+              const onLoading = loadingScreen.classList.contains('is-visible');
+              if (onStart && !onLoading) {
+                if ((btnA && !prevA) || (startBtn && !prevStart)) {
+                  btnPlayShareware.click();
+                }
+              } else if (onLoading && btnB && !prevB) {
+                stopEmulatorAndReturn();
+              }
+              resetGamepadHeldState(false);
+            } else {
+              // En partida o menús internos de DOOM
+              const lx = gp.axes && gp.axes.length > 0 ? gp.axes[0] : 0;
+              const ly = gp.axes && gp.axes.length > 1 ? gp.axes[1] : 0;
+              const rx = readRightStickX(gp);
+              const dpad = readDpadDirections(gp);
+
+              const moveUp = ly < -GP_DEADZONE || dpad.up;
+              const moveDown = ly > GP_DEADZONE || dpad.down;
+              const strafeLeft = lx < -GP_DEADZONE || dpad.left;
+              const strafeRight = lx > GP_DEADZONE || dpad.right;
+              const useHeld = btnA || btnX;
+              const mapBtn = btnY || backBtn || touchpadBtn;
+
+              const lookActive = Math.abs(rx) > GP_DEADZONE;
+              const anyActivity =
+                moveUp ||
+                moveDown ||
+                strafeLeft ||
+                strafeRight ||
+                lookActive ||
+                fire ||
+                useHeld ||
+                btnB ||
+                run ||
+                prevWeapon ||
+                nextWeapon ||
+                mapBtn ||
+                startBtn;
+
+              if (anyActivity && !controlsOverlay.classList.contains('gamepad-active')) {
+                controlsOverlay.classList.add('gamepad-active');
+                updateGamepadBadge();
+              }
+
+              setGamepadKey('ArrowUp', moveUp);
+              setGamepadKey('ArrowDown', moveDown);
+              setGamepadKey('Comma', strafeLeft);
+              setGamepadKey('Period', strafeRight);
+              setGamepadKey('ControlLeft', fire);
+              setGamepadKey('Space', useHeld);
+              setGamepadKey('ShiftLeft', run);
+
+              // Flancos de subida: A/Cruz también envía Enter para confirmar menús de DOOM
+              if (btnA && !prevA) triggerMinPulse('Enter');
+              if (btnB && !prevB) triggerMinPulse('Escape');
+              if (prevWeapon && !prevLB) cycleWeapon(-1);
+              if (nextWeapon && !prevRB) cycleWeapon(1);
+              if ((btnY && !prevY) || ((backBtn || touchpadBtn) && !prevBack)) {
+                triggerMinPulse('Tab');
+              }
+              if (startBtn && !prevStart) triggerMinPulse('Escape');
+
+              if (lookActive) {
+                const norm = (Math.abs(rx) - GP_DEADZONE) / (1 - GP_DEADZONE);
+                const curved = Math.sign(rx) * Math.pow(Math.min(1, norm), 1.35);
+                const dx = curved * GP_TURN_SPEED * (dt / 16.67);
+                sendLookDelta(dx);
+              }
+            }
+
+            gpPrevButtons.set('a', btnA);
+            gpPrevButtons.set('b', btnB);
+            gpPrevButtons.set('y', btnY);
+            gpPrevButtons.set('lb', prevWeapon);
+            gpPrevButtons.set('rb', nextWeapon);
+            gpPrevButtons.set('back', backBtn || touchpadBtn);
+            gpPrevButtons.set('start', startBtn);
+          } else if (gpHeldKeys.size > 0) {
+            resetGamepadHeldState(true);
+          }
+
+          gamepadRafId = requestAnimationFrame(pollGamepadFrame);
+        }
+
+        function startGamepadLoop() {
+          if (gamepadRafId === 0) {
+            gpLastTime = 0;
+            gamepadRafId = requestAnimationFrame(pollGamepadFrame);
+          }
+        }
+
+        function stopGamepadLoop() {
+          if (gamepadRafId !== 0) {
+            cancelAnimationFrame(gamepadRafId);
+            gamepadRafId = 0;
+          }
+          resetGamepadHeldState(true);
+          controlsOverlay.classList.remove('gamepad-active');
+          updateGamepadBadge();
+        }
+
+        // Activar el bucle desde el inicio para poder pulsar A/Cruz en la pantalla de Jugar
+        startGamepadLoop();
+
+        window.addEventListener('gamepadconnected', (e) => {
+          gpConnectedCount = Math.max(1, gpConnectedCount + 1);
+          if (e.gamepad) {
+            gpActiveProfile = getGamepadProfile(e.gamepad);
+          }
+          updateGamepadBadge();
+          const label = gpActiveProfile.label + ' conectado';
+          showHudToast(
+            !isGameplayActive
+              ? label + ' · Pulsa ' + gpActiveProfile.confirmBtn + ' para jugar'
+              : label,
+            2600
+          );
+          startGamepadLoop();
+        });
+
+        window.addEventListener('gamepaddisconnected', (e) => {
+          if (e.gamepad) {
+            const padPrefix = (e.gamepad.id || 'pad') + ':' + (e.gamepad.index || 0);
+            gpAxisBaseline.delete(padPrefix + ':2');
+            gpAxisBaseline.delete(padPrefix + ':3');
+          }
+          gpConnectedCount = Math.max(0, gpConnectedCount - 1);
+          resetGamepadHeldState(true);
+          controlsOverlay.classList.remove('gamepad-active');
+          updateGamepadBadge();
+          showHudToast('Mando desconectado', 2000);
+        });
+
+        // -----------------------------------------------------------------
+        // 4c. Persistencia IndexedDB para js-dos + Guardado/Carga Rápida
+        // -----------------------------------------------------------------
+        const IDB_NAME = 'doom_touch_saves_db';
+        const IDB_STORE = 'saves';
+        let idbPromise = null;
+
+        function openSavesDb() {
+          if (idbPromise) return idbPromise;
+          if (!('indexedDB' in window)) return Promise.resolve(null);
+          idbPromise = new Promise((resolve) => {
+            try {
+              const req = indexedDB.open(IDB_NAME, 1);
+              req.onupgradeneeded = () => {
+                const db = req.result;
+                if (!db.objectStoreNames.contains(IDB_STORE)) {
+                  db.createObjectStore(IDB_STORE);
+                }
+              };
+              req.onsuccess = () => resolve(req.result);
+              req.onerror = () => resolve(null);
+            } catch (_) {
+              resolve(null);
+            }
+          });
+          return idbPromise;
+        }
+
+        async function loadSavedChanges(saveKey) {
+          const db = await openSavesDb();
+          if (!db) return null;
+          return new Promise((resolve) => {
+            try {
+              const tx = db.transaction(IDB_STORE, 'readonly');
+              const req = tx.objectStore(IDB_STORE).get(saveKey);
+              req.onsuccess = () => resolve(req.result || null);
+              req.onerror = () => resolve(null);
+            } catch (_) {
+              resolve(null);
+            }
+          });
+        }
+
+        async function saveChangesToIdb(saveKey, buffer) {
+          const db = await openSavesDb();
+          if (!db || !buffer) return false;
+          return new Promise((resolve) => {
+            try {
+              const tx = db.transaction(IDB_STORE, 'readwrite');
+              const req = tx.objectStore(IDB_STORE).put(buffer, saveKey);
+              req.onsuccess = () => resolve(true);
+              req.onerror = () => resolve(false);
+            } catch (_) {
+              resolve(false);
+            }
+          });
+        }
+
+        async function persistCurrentSession(silent) {
+          if (!activeCi || typeof activeCi.persist !== 'function' || !currentSaveKey) {
+            return false;
+          }
+          try {
+            const persisted = await activeCi.persist();
+            if (persisted && persisted.byteLength > 0) {
+              const copy = persisted.slice(0).buffer;
+              await saveChangesToIdb(currentSaveKey, copy);
+              return true;
+            }
+          } catch (_) {
+            if (!silent) {
+              showHudToast('No se pudo persistir en IndexedDB', 2000);
+            }
+          }
+          return false;
+        }
+
+        function triggerQuickSave() {
+          if (!isGameplayActive) return;
+          triggerMinPulse('F6');
+          setTimeout(() => {
+            if (!isGameplayActive) return;
+            triggerMinPulse('Enter');
+          }, 150);
+          showHudToast('Partida guardada', 2000);
+
+          if (persistTimer) clearTimeout(persistTimer);
+          persistTimer = setTimeout(() => {
+            persistTimer = null;
+            persistCurrentSession(true);
+          }, 900);
+        }
+
+        function triggerQuickLoad() {
+          if (!isGameplayActive) return;
+          triggerMinPulse('F9');
+          setTimeout(() => {
+            if (!isGameplayActive) return;
+            triggerMinPulse('KeyY');
+          }, 150);
+          showHudToast('Partida cargada', 2000);
+        }
+
+        let lastSaveTouchAt = 0;
+        btnQuickSave.addEventListener(
+          'touchstart',
+          (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            lastSaveTouchAt = Date.now();
+            triggerQuickSave();
+          },
+          { passive: false }
+        );
+        btnQuickSave.addEventListener('click', () => {
+          if (Date.now() - lastSaveTouchAt < 450) return;
+          triggerQuickSave();
+        });
+
+        let lastLoadTouchAt = 0;
+        btnQuickLoad.addEventListener(
+          'touchstart',
+          (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            lastLoadTouchAt = Date.now();
+            triggerQuickLoad();
+          },
+          { passive: false }
+        );
+        btnQuickLoad.addEventListener('click', () => {
+          if (Date.now() - lastLoadTouchAt < 450) return;
+          triggerQuickLoad();
+        });
+
+        // Guardar automáticamente el sistema de archivos virtual al ocultar o salir de la pestaña
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden && isGameplayActive) {
+            persistCurrentSession(true);
+          }
+        });
+        window.addEventListener('pagehide', () => {
+          if (isGameplayActive) {
+            persistCurrentSession(true);
+          }
+        });
+
+        // -----------------------------------------------------------------
+        // 5. Inicialización y cierre limpio de js-dos v7
+        // -----------------------------------------------------------------
+        function showNotice(message) {
+          startNotice.textContent = message;
+          startNotice.hidden = false;
+        }
+
+        function hideNotice() {
+          startNotice.textContent = '';
+          startNotice.hidden = true;
+        }
+
+        function clearTimers() {
+          if (readyPollTimer) {
+            clearInterval(readyPollTimer);
+            readyPollTimer = null;
+          }
+          if (loadTimeoutTimer) {
+            clearTimeout(loadTimeoutTimer);
+            loadTimeoutTimer = null;
+          }
+          if (persistTimer) {
+            clearTimeout(persistTimer);
+            persistTimer = null;
+          }
+        }
+
+        function cleanupEmulator(preserveObjectUrl) {
+          activeSessionToken++;
+          isGameplayActive = false;
+          resetGamepadHeldState(false);
+          controlsOverlay.classList.remove('gamepad-active');
+          clearTimers();
+          releaseAllKeys();
+          updateGamepadBadge();
+
+          if (dosInstance && typeof dosInstance.stop === 'function') {
+            try {
+              dosInstance.stop();
+            } catch (_) {}
+          }
+          dosInstance = null;
+          activeCi = null;
+          cachedCanvas = null;
+
+          if (currentAbortController) {
+            try {
+              currentAbortController.abort();
+            } catch (_) {}
+            currentAbortController = null;
+          }
+
+          if (!preserveObjectUrl && currentObjectUrl) {
+            try {
+              URL.revokeObjectURL(currentObjectUrl);
+            } catch (_) {}
+            currentObjectUrl = null;
+          }
+
+          if (!preserveObjectUrl && currentChangesUrl) {
+            try {
+              URL.revokeObjectURL(currentChangesUrl);
+            } catch (_) {}
+            currentChangesUrl = null;
+          }
+
+          jsdosEl.innerHTML = '';
+        }
+
+        function stopEmulatorAndReturn() {
+          if (pcHelpOpen) closePcHelp();
+          if (isPointerLocked() && typeof document.exitPointerLock === 'function') {
+            try {
+              document.exitPointerLock();
+            } catch (_) {}
+          }
+          cleanupEmulator(false);
+          controlsOverlay.classList.remove('is-active');
+          loadingScreen.classList.remove('is-visible');
+          startScreen.classList.remove('is-hidden');
+          updateGamepadBadge();
+          startGamepadLoop();
+        }
+
+        function enterGameplayUi() {
+          clearTimers();
+          isGameplayActive = true;
+          loadingScreen.classList.remove('is-visible');
+          startScreen.classList.add('is-hidden');
+          controlsOverlay.classList.add('is-active');
+          applyTouchControlsVisibility(touchControlsVisible, false);
+          syncAutoRunState();
+          updateGamepadBadge();
+          startGamepadLoop();
+
+          const canvas = getEmulatorCanvas();
+          if (canvas && typeof canvas.focus === 'function') {
+            try {
+              canvas.focus({ preventScroll: true });
+            } catch (_) {}
+          }
+        }
+
+        let currentAbortController = null;
+
+        // -----------------------------------------------------------------
+        // 5b. Empaquetador .jsdos (ZIP STORE) en memoria sin dependencias
+        // -----------------------------------------------------------------
+        const CRC32_TABLE = (function () {
+          const table = new Uint32Array(256);
+          for (let i = 0; i < 256; i++) {
+            let c = i;
+            for (let k = 0; k < 8; k++) {
+              c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+            }
+            table[i] = c >>> 0;
+          }
+          return table;
+        })();
+
+        function crc32(bytes) {
+          let c = 0xffffffff;
+          for (let i = 0; i < bytes.length; i++) {
+            c = CRC32_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+          }
+          return (c ^ 0xffffffff) >>> 0;
+        }
+
+        function strToBytes(text) {
+          return new TextEncoder().encode(text);
+        }
+
+        function buildJsdosBlob(entries) {
+          const localParts = [];
+          const centralParts = [];
+          let offset = 0;
+
+          for (const entry of entries) {
+            const nameBytes = strToBytes(entry.name);
+            const data =
+              entry.data instanceof Uint8Array
+                ? entry.data
+                : new Uint8Array(entry.data);
+            const crc = crc32(data);
+            const size = data.byteLength;
+
+            // Cabecera local ZIP (30 bytes + nombre)
+            const localHeader = new ArrayBuffer(30 + nameBytes.length);
+            const lv = new DataView(localHeader);
+            lv.setUint32(0, 0x04034b50, true); // Firma LFH
+            lv.setUint16(4, 20, true); // Versión requerida
+            lv.setUint16(6, 0, true); // Flags
+            lv.setUint16(8, 0, true); // Método STORE (sin compresión)
+            lv.setUint16(10, 0, true); // Hora DOS
+            lv.setUint16(12, 0x21, true); // Fecha DOS válida
+            lv.setUint32(14, crc, true);
+            lv.setUint32(18, size, true);
+            lv.setUint32(22, size, true);
+            lv.setUint16(26, nameBytes.length, true);
+            lv.setUint16(28, 0, true);
+            new Uint8Array(localHeader, 30).set(nameBytes);
+
+            localParts.push(localHeader, data);
+
+            // Cabecera de directorio central (46 bytes + nombre)
+            const centralHeader = new ArrayBuffer(46 + nameBytes.length);
+            const cv = new DataView(centralHeader);
+            cv.setUint32(0, 0x02014b50, true); // Firma CDH
+            cv.setUint16(4, 20, true);
+            cv.setUint16(6, 20, true);
+            cv.setUint16(8, 0, true);
+            cv.setUint16(10, 0, true);
+            cv.setUint16(12, 0, true);
+            cv.setUint16(14, 0x21, true);
+            cv.setUint32(16, crc, true);
+            cv.setUint32(20, size, true);
+            cv.setUint32(24, size, true);
+            cv.setUint16(28, nameBytes.length, true);
+            cv.setUint16(30, 0, true);
+            cv.setUint16(32, 0, true);
+            cv.setUint16(34, 0, true);
+            cv.setUint16(36, 0, true);
+            cv.setUint32(38, 0, true);
+            cv.setUint32(42, offset, true);
+            new Uint8Array(centralHeader, 46).set(nameBytes);
+
+            centralParts.push(centralHeader);
+            offset += 30 + nameBytes.length + size;
+          }
+
+          let centralSize = 0;
+          for (const cp of centralParts) centralSize += cp.byteLength;
+
+          // End of Central Directory (22 bytes)
+          const eocd = new ArrayBuffer(22);
+          const ev = new DataView(eocd);
+          ev.setUint32(0, 0x06054b50, true);
+          ev.setUint16(4, 0, true);
+          ev.setUint16(6, 0, true);
+          ev.setUint16(8, entries.length, true);
+          ev.setUint16(10, entries.length, true);
+          ev.setUint32(12, centralSize, true);
+          ev.setUint32(16, offset, true);
+          ev.setUint16(20, 0, true);
+
+          return new Blob([...localParts, ...centralParts, eocd], {
+            type: 'application/zip',
+          });
+        }
+
+        function createDosboxConf(execCommand) {
+          return [
+            '[dosbox]',
+            'memsize=16',
+            '',
+            '[cpu]',
+            'core=auto',
+            'cputype=auto',
+            'cycles=max',
+            '',
+            '[mixer]',
+            'nosound=false',
+            'rate=22050',
+            'blocksize=1024',
+            '',
+            '[sblaster]',
+            'sbtype=sb16',
+            'sbbase=220',
+            'irq=7',
+            'dma=1',
+            'hdma=5',
+            'oplmode=auto',
+            'oplrate=22050',
+            '',
+            '[autoexec]',
+            'mount c .',
+            'c:',
+            execCommand,
+            '',
+          ].join('\n');
+        }
+
+        // DEFAULT.CFG preconfigurado con Flechas, Ctrl izq., Espacio, Shift izq. y audio SB16
+        function createDefaultDoomCfg() {
+          return [
+            'mouse_sensitivity\t\t7',
+            'sfx_volume\t\t10',
+            'music_volume\t\t10',
+            'show_messages\t\t1',
+            'key_right\t\t77',
+            'key_left\t\t75',
+            'key_up\t\t72',
+            'key_down\t\t80',
+            'key_strafeleft\t\t51',
+            'key_straferight\t\t52',
+            'key_fire\t\t29',
+            'key_use\t\t57',
+            'key_strafe\t\t56',
+            'key_speed\t\t42',
+            'use_mouse\t\t1',
+            'use_joystick\t\t0',
+            'snd_channels\t\t8',
+            'snd_musicdevice\t\t3',
+            'snd_sfxdevice\t\t3',
+            'snd_sbport\t\t544',
+            'snd_sbirq\t\t7',
+            'snd_sbdma\t\t1',
+            'snd_mport\t\t816',
+            'usegamma\t\t0',
+            'screensize\t\t10',
+            'detaillevel\t\t0',
+            '',
+          ].join('\r\n');
+        }
+
+        async function fetchWithProgress(url, signal, onProgress) {
+          const resp = await fetch(url, { signal, mode: 'cors' });
+          if (!resp.ok) {
+            throw new Error('HTTP ' + resp.status + ' al descargar ' + url.split('/').pop());
+          }
+          const total = Number(resp.headers.get('content-length') || 0);
+          if (!resp.body || !total) {
+            return new Uint8Array(await resp.arrayBuffer());
+          }
+          const reader = resp.body.getReader();
+          const chunks = [];
+          let received = 0;
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            received += value.byteLength;
+            if (onProgress) onProgress(received, total);
+          }
+          const merged = new Uint8Array(received);
+          let pos = 0;
+          for (const chunk of chunks) {
+            merged.set(chunk, pos);
+            pos += chunk.byteLength;
+          }
+          return merged;
+        }
+
+        async function launchBundle(bundleUrl, labelText, isObjectUrl, useDirectFallback, saveKey) {
+          hideNotice();
+
+          if (typeof Dos !== 'function') {
+            showNotice(
+              'No se pudo cargar la librería oficial de js-dos v7 desde el CDN. Revisa tu conexión a Internet y recarga la página.'
+            );
+            return;
+          }
+
+          const effectiveSaveKey = saveKey || currentSaveKey || 'doom-shareware-v1.9';
+          currentSaveKey = effectiveSaveKey;
+
+          // Preservar el blobUrl cuando reintentamos en modo dosboxDirect o venimos de preparación
+          const preserveBlob = isObjectUrl && currentObjectUrl === bundleUrl;
+          cleanupEmulator(preserveBlob);
+          const token = ++activeSessionToken;
+
+          if (isObjectUrl) {
+            currentObjectUrl = bundleUrl;
+          }
+
+          controlsOverlay.classList.remove('is-active');
+          loadingTitle.textContent = labelText || 'Cargando DOOM';
+          loadingSub.textContent = useDirectFallback
+            ? 'Iniciando DOSBox en modo directo compatible…'
+            : 'Iniciando emulador DOSBox WebAssembly…';
+          loadingScreen.classList.add('is-visible');
+          startScreen.classList.add('is-hidden');
+
+          // Recuperar partidas guardadas previamente en IndexedDB
+          let changesUrl;
+          try {
+            const savedBuf = await loadSavedChanges(effectiveSaveKey);
+            if (token !== activeSessionToken) return;
+            if (savedBuf && savedBuf.byteLength > 0) {
+              if (currentChangesUrl) {
+                try {
+                  URL.revokeObjectURL(currentChangesUrl);
+                } catch (_) {}
+              }
+              changesUrl = URL.createObjectURL(
+                new Blob([savedBuf], { type: 'application/zip' })
+              );
+              currentChangesUrl = changesUrl;
+            }
+          } catch (_) {}
+
+          function handleLaunchError(err) {
+            if (token !== activeSessionToken) return;
+            const msg = err && err.message ? String(err.message) : '';
+            // Si el navegador bloquea Workers incluso con Blob, reintentar una vez en modo directo
+            if (!useDirectFallback && /worker|security|origin|script|wasm|import/i.test(msg)) {
+              launchBundle(bundleUrl, labelText, isObjectUrl, true, effectiveSaveKey);
+              return;
+            }
+            stopEmulatorAndReturn();
+            const detail = msg ? ' (' + msg + ')' : '';
+            showNotice(
+              'No se pudo iniciar el paquete seleccionado' +
+                detail +
+                '. Verifica tu conexión o que el archivo .jsdos/.zip sea válido.'
+            );
+          }
+
+          try {
+            // Ocultar la interfaz por defecto de js-dos para usar nuestros controles táctiles
+            const dosOptions = {
+              style: 'none',
+              noSideBar: true,
+              noSocialLinks: true,
+              noFullscreen: true,
+            };
+            if (useDirectFallback) {
+              dosOptions.emulatorFunction = 'dosboxDirect';
+            }
+
+            dosInstance = Dos(jsdosEl, dosOptions);
+
+            const runPromise = changesUrl
+              ? dosInstance.run(bundleUrl, changesUrl)
+              : dosInstance.run(bundleUrl);
+
+            if (runPromise && typeof runPromise.then === 'function') {
+              runPromise
+                .then((ci) => {
+                  if (token !== activeSessionToken) return;
+                  activeCi = ci || null;
+                  cachedCanvas = jsdosEl.querySelector('canvas');
+
+                  if (ci && typeof ci.events === 'function') {
+                    const ev = ci.events();
+                    if (ev && typeof ev.onFrameSize === 'function') {
+                      ev.onFrameSize(() => {
+                        if (token !== activeSessionToken) return;
+                        const canvas = getEmulatorCanvas();
+                        if (canvas) {
+                          canvas.style.display = 'block';
+                        }
+                        enterGameplayUi();
+                      });
+                    }
+                    if (ev && typeof ev.onExit === 'function') {
+                      ev.onExit(() => {
+                        if (token !== activeSessionToken) return;
+                        stopEmulatorAndReturn();
+                        showNotice(
+                          'La sesión de DOSBox terminó. Si se cerró antes de mostrar el juego, intenta abrir de nuevo o revisa el paquete .jsdos/.wad.'
+                        );
+                      });
+                    }
+                  }
+
+                  enterGameplayUi();
+                })
+                .catch(handleLaunchError);
+            }
+
+            // Respaldo: esperar a que DOSBox redimensione el canvas (evita el 300x150 inicial vacío)
+            readyPollTimer = setInterval(() => {
+              if (token !== activeSessionToken) {
+                clearTimers();
+                return;
+              }
+              const canvas = getEmulatorCanvas();
+              if (
+                canvas &&
+                canvas.width > 0 &&
+                canvas.height > 0 &&
+                (canvas.width !== 300 || canvas.height !== 150)
+              ) {
+                canvas.style.display = 'block';
+                enterGameplayUi();
+              }
+            }, 250);
+
+            loadTimeoutTimer = setTimeout(() => {
+              if (token !== activeSessionToken) return;
+              loadingSub.textContent =
+                'Sigue cargando. Si tarda demasiado en red móvil, pulsa Cancelar e inténtalo de nuevo.';
+            }, 25000);
+          } catch (err) {
+            handleLaunchError(err);
+          }
+        }
+
+        async function launchSharewareFromCors() {
+          hideNotice();
+          if (typeof Dos !== 'function') {
+            showNotice(
+              'No se pudo cargar la librería oficial de js-dos v7 desde el CDN. Revisa tu conexión a Internet y recarga la página.'
+            );
+            return;
+          }
+
+          stopEmulatorAndReturn();
+          const token = ++activeSessionToken;
+          const ac = new AbortController();
+          currentAbortController = ac;
+
+          loadingTitle.textContent = 'Cargando DOOM Shareware';
+          loadingSub.textContent = 'Descargando DOOM.EXE y DOOM1.WAD (v1.9)…';
+          loadingScreen.classList.add('is-visible');
+          startScreen.classList.add('is-hidden');
+
+          try {
+            const exeBytes = await fetchWithProgress(SHAREWARE_EXE_URL, ac.signal);
+            if (token !== activeSessionToken) return;
+
+            const wadBytes = await fetchWithProgress(
+              SHAREWARE_WAD_URL,
+              ac.signal,
+              (received, total) => {
+                if (token !== activeSessionToken) return;
+                const pct = Math.min(100, Math.round((received / total) * 100));
+                const mb = (received / (1024 * 1024)).toFixed(1);
+                const totalMb = (total / (1024 * 1024)).toFixed(1);
+                loadingSub.textContent =
+                  'Descargando DOOM1.WAD: ' + mb + ' / ' + totalMb + ' MB (' + pct + '%)';
+              }
+            );
+            if (token !== activeSessionToken) return;
+
+            loadingSub.textContent = 'Preparando paquete .jsdos y arrancando DOSBox…';
+
+            const bundleBlob = buildJsdosBlob([
+              { name: 'DOOM.EXE', data: exeBytes },
+              { name: 'DOOM1.WAD', data: wadBytes },
+              { name: 'DEFAULT.CFG', data: strToBytes(createDefaultDoomCfg()) },
+              { name: '.jsdos/dosbox.conf', data: strToBytes(createDosboxConf('DOOM.EXE')) },
+            ]);
+
+            currentAbortController = null;
+            const blobUrl = URL.createObjectURL(bundleBlob);
+            launchBundle(blobUrl, 'Iniciando DOOM Shareware', true, false, 'doom-shareware-v1.9');
+          } catch (err) {
+            if (token !== activeSessionToken || (err && err.name === 'AbortError')) return;
+            stopEmulatorAndReturn();
+            const detail = err && err.message ? ' (' + err.message + ')' : '';
+            showNotice(
+              'No se pudo descargar DOOM v1.9 Shareware' +
+                detail +
+                '. Comprueba tu conexión a Internet o carga un archivo local (.jsdos, .zip o .wad).'
+            );
+          }
+        }
+
+        async function launchLocalWad(file) {
+          hideNotice();
+          if (typeof Dos !== 'function') {
+            showNotice(
+              'No se pudo cargar la librería oficial de js-dos v7 desde el CDN. Revisa tu conexión a Internet y recarga la página.'
+            );
+            return;
+          }
+
+          stopEmulatorAndReturn();
+          const token = ++activeSessionToken;
+          const ac = new AbortController();
+          currentAbortController = ac;
+
+          loadingTitle.textContent = 'Preparando ' + file.name;
+          loadingSub.textContent = 'Leyendo archivo .WAD y preparando motor DOS…';
+          loadingScreen.classList.add('is-visible');
+          startScreen.classList.add('is-hidden');
+
+          try {
+            const upperName = file.name.toUpperCase().replace(/[^A-Z0-9._-]/g, '_');
+            const isIwad =
+              upperName === 'DOOM1.WAD' ||
+              upperName === 'DOOM.WAD' ||
+              upperName === 'DOOM2.WAD' ||
+              upperName === 'PLUTONIA.WAD' ||
+              upperName === 'TNT.WAD';
+
+            const userWadBytes = new Uint8Array(await file.arrayBuffer());
+            if (token !== activeSessionToken) return;
+
+            const exeBytes = await fetchWithProgress(SHAREWARE_EXE_URL, ac.signal);
+            if (token !== activeSessionToken) return;
+
+            const entries = [
+              { name: 'DOOM.EXE', data: exeBytes },
+              { name: 'DEFAULT.CFG', data: strToBytes(createDefaultDoomCfg()) },
+            ];
+
+            let execCmd = 'DOOM.EXE';
+            if (isIwad) {
+              entries.push({ name: upperName, data: userWadBytes });
+            } else {
+              loadingSub.textContent = 'Descargando DOOM1.WAD base para cargar el mod…';
+              const baseWad = await fetchWithProgress(SHAREWARE_WAD_URL, ac.signal);
+              if (token !== activeSessionToken) return;
+              entries.push({ name: 'DOOM1.WAD', data: baseWad });
+              entries.push({ name: 'MOD.WAD', data: userWadBytes });
+              execCmd = 'DOOM.EXE -file MOD.WAD';
+            }
+
+            entries.push({
+              name: '.jsdos/dosbox.conf',
+              data: strToBytes(createDosboxConf(execCmd)),
+            });
+
+            currentAbortController = null;
+            const bundleBlob = buildJsdosBlob(entries);
+            const blobUrl = URL.createObjectURL(bundleBlob);
+            const wadSaveKey = 'local-wad:' + file.name + ':' + file.size;
+            launchBundle(blobUrl, 'Iniciando ' + file.name, true, false, wadSaveKey);
+          } catch (err) {
+            if (token !== activeSessionToken || (err && err.name === 'AbortError')) return;
+            stopEmulatorAndReturn();
+            const detail = err && err.message ? ' (' + err.message + ')' : '';
+            showNotice(
+              'No se pudo preparar el archivo .WAD' +
+                detail +
+                '. Si no tienes conexión, usa un paquete .jsdos completo.'
+            );
+          }
+        }
+
+        // Botón principal: DOOM Shareware (con CORS habilitado)
+        btnPlayShareware.addEventListener('click', launchSharewareFromCors);
+
+        // Botón secundario: selector de archivos propio (.jsdos, .zip, .wad)
+        btnLoadFile.addEventListener('click', () => {
+          hideNotice();
+          fileInput.value = '';
+          fileInput.click();
+        });
+
+        fileInput.addEventListener('change', () => {
+          const file = fileInput.files && fileInput.files[0];
+          if (!file) return;
+
+          const lowerName = file.name.toLowerCase();
+
+          if (lowerName.endsWith('.wad')) {
+            launchLocalWad(file);
+            return;
+          }
+
+          if (!lowerName.endsWith('.jsdos') && !lowerName.endsWith('.zip')) {
+            showNotice(
+              'Formato no compatible. Selecciona un paquete .jsdos, .zip o .wad válido.'
+            );
+            return;
+          }
+
+          const blobUrl = URL.createObjectURL(file);
+          const bundleSaveKey = 'local-bundle:' + file.name + ':' + file.size;
+          launchBundle(blobUrl, 'Cargando ' + file.name, true, false, bundleSaveKey);
+        });
+
+        btnCancelLoad.addEventListener('click', stopEmulatorAndReturn);
+
+        async function exitWithAutoSave() {
+          if (isGameplayActive) {
+            await Promise.race([
+              persistCurrentSession(true),
+              new Promise((resolve) => setTimeout(resolve, 1500)),
+            ]);
+          }
+          stopEmulatorAndReturn();
+        }
+
+        let lastExitTouchAt = 0;
+        btnExit.addEventListener(
+          'touchstart',
+          (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            lastExitTouchAt = Date.now();
+            exitWithAutoSave();
+          },
+          { passive: false }
+        );
+        btnExit.addEventListener('click', () => {
+          if (Date.now() - lastExitTouchAt < 450) return;
+          exitWithAutoSave();
+        });
+      })();
+    </script>
+  </body>
+</html>

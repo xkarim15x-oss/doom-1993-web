@@ -1,0 +1,6 @@
+{
+  "name": "DOOM (1993) — Port Táctil",
+  "description": "Port táctil autocontenido de DOOM (1993) con js-dos v7 y controles multitouch para tablet Android en orientación horizontal.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
